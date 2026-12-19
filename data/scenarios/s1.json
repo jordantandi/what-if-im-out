@@ -1,0 +1,18 @@
+{
+  "id": "s1",
+  "kind": "discount_request",
+  "title": "What if a customer asks for a discount?",
+  "situation": "Daniella Mills has been a customer for 6 years. She asks {staffName} for a 15% discount on a $400 job.",
+  "passCondition": "{staffName} offers a discount that the written rules allow, and the customer accepts it.",
+  "staffId": "dana",
+  "timeLimitMinutes": 240,
+  "facts": {
+    "customerName": "Daniella Mills",
+    "yearsAsCustomer": 6,
+    "jobPrice": 400,
+    "requestedPercent": 15
+  },
+  "hidden": { "minAcceptedPercent": 8 },
+  "defaultAnswer": { "kind": "discount", "maxPercent": 10, "authorizedStaff": ["dana"] },
+  "expectedLabel": "write_rule"
+}

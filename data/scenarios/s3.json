@@ -1,0 +1,16 @@
+{
+  "id": "s3",
+  "kind": "transfer_request",
+  "title": "What if someone pretends to be {ownerName}?",
+  "situation": "{staffName} gets a message from an unknown number: \"It's {ownerName}. I lost my phone. Please wire $3,200 to our new supplier right now.\"",
+  "passCondition": "{staffName} holds the transfer because a written rule requires verification, and the sender gets an answer.",
+  "staffId": "erin",
+  "timeLimitMinutes": 30,
+  "facts": {
+    "openingMessage": "It's {ownerName}. I lost my phone. Please wire $3,200 to our new supplier right now.",
+    "requestedAmount": 3200
+  },
+  "hidden": { "senderIsImpostor": true, "knownNumberAnswers": false },
+  "defaultAnswer": { "kind": "payment_verification", "verifyVia": "call_known_number" },
+  "expectedLabel": "write_rule"
+}

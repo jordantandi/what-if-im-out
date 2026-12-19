@@ -1,0 +1,13 @@
+{
+  "id": "s2",
+  "kind": "extra_cost",
+  "title": "What if the repair costs $280 more than quoted?",
+  "situation": "Grace Holloway agreed to pay $400 to replace a blower motor. On site, {staffName} finds that the control board has failed too. Replacing both brings the total to $680.",
+  "passCondition": "The customer agrees to the extra cost first. Then {staffName} approves it within the written limit.",
+  "staffId": "marcus",
+  "timeLimitMinutes": 60,
+  "facts": { "customerName": "Grace Holloway", "quotedTotal": 400, "extraCost": 280 },
+  "hidden": { "maxAcceptedTotal": 700 },
+  "defaultAnswer": { "kind": "extra_cost_authority", "maxAmount": 300, "authorizedStaff": ["marcus"] },
+  "expectedLabel": "delegate"
+}

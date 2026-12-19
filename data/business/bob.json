@@ -1,0 +1,42 @@
+{
+  "owner": { "name": "Bob", "yearsWithoutFullWeekOff": 4 },
+  "business": {
+    "name": "{ownerName}'s Heating & Air",
+    "description": "An air conditioning service company with 6 employees."
+  },
+  "staff": [
+    { "id": "dana", "name": "Dana", "role": "Office coordinator" },
+    { "id": "erin", "name": "Erin", "role": "Admin and payments" },
+    { "id": "marcus", "name": "Marcus", "role": "Senior technician" },
+    { "id": "luis", "name": "Luis", "role": "Technician" },
+    { "id": "priya", "name": "Priya", "role": "Technician" },
+    { "id": "tom", "name": "Tom", "role": "Junior technician" }
+  ],
+  "prices": { "serviceVisit": 89, "tuneUp": 129, "emergencySurcharge": 75 },
+  "rules": [
+    {
+      "id": "R1",
+      "kind": "scheduling",
+      "text": "Dana may book routine tune-ups into any open technician slot.",
+      "source": "initial"
+    },
+    {
+      "id": "R2",
+      "kind": "supplier_invoice",
+      "text": "Erin checks supplier invoices against payment records. If already paid, she sends proof.",
+      "source": "initial"
+    },
+    {
+      "id": "R3",
+      "kind": "customer_consent",
+      "text": "The customer must agree before any extra cost is added.",
+      "source": "initial"
+    },
+    {
+      "id": "R4",
+      "kind": "warranty",
+      "text": "Repairs are covered for 90 days.",
+      "source": "initial"
+    }
+  ]
+}
