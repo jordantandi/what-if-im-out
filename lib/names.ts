@@ -1,3 +1,5 @@
+import type { Business } from "./schemas";
+
 /**
  * Fills {placeholders} in every string of a JSON-like value.
  * An unknown placeholder throws, so a typo in a data file cannot reach the screen.
@@ -16,4 +18,10 @@ export function fillNames<T>(value: T, names: Record<string, string>): T {
     ) as T;
   }
   return value;
+}
+
+export function getStaffName(business: Business, staffId: string): string {
+  const member = business.staff.find((staff) => staff.id === staffId);
+  if (!member) throw new Error(`Unknown staff id "${staffId}"`);
+  return member.name;
 }

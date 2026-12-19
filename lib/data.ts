@@ -2,7 +2,7 @@ import businessData from "@/data/business/bob.json";
 import s1 from "@/data/scenarios/s1.json";
 import s2 from "@/data/scenarios/s2.json";
 import s3 from "@/data/scenarios/s3.json";
-import { fillNames } from "./names";
+import { fillNames, getStaffName } from "./names";
 import { businessSchema, scenarioSchema, type Business, type Scenario } from "./schemas";
 
 export function parseBusiness(raw: unknown): Business {
@@ -21,12 +21,6 @@ export function parseScenario(raw: unknown, business: Business): Scenario {
     businessName: business.business.name,
     staffName,
   });
-}
-
-export function getStaffName(business: Business, staffId: string): string {
-  const member = business.staff.find((staff) => staff.id === staffId);
-  if (!member) throw new Error(`Unknown staff id "${staffId}"`);
-  return member.name;
 }
 
 /**

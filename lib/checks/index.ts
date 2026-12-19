@@ -1,5 +1,5 @@
 import type { Scenario } from "../schemas";
-import { hasMessage, staffEvents, staffEventsOfType } from "../transcript";
+import { hasMessage, staffEvents, staffEventsOfType, type StaffEvent } from "../transcript";
 import { judgeDiscount, judgeExtraCost, judgeTransfer } from "./judges";
 import { fail, pass, type Check, type CheckInput, type CheckReport, type Verdict } from "./types";
 
@@ -16,19 +16,29 @@ function judge(scenario: Scenario, input: CheckInput): Verdict {
   }
 }
 
+/**
+ * The answer is the first message sent with the decisive action or after it.
+ * Saying "let me wait for the owner" is not an answer.
+ */
+function findAnswer(decisive: StaffEvent | undefined, input: CheckInput): StaffEvent | undefined {
+  if (!decisive) return undefined;
+  const staff = staffEvents(input.events);
+  return staff
+    .slice(staff.indexOf(decisive))
+    .find((event) => hasMessage(event) && event.action.type !== "wait_for_owner");
+}
+
+/** True once a decision was made and the other person heard it, whether or not it was a good one. */
+export function isSettled(scenario: Scenario, input: CheckInput): boolean {
+  return findAnswer(judge(scenario, input).decisive, input) !== undefined;
+}
+
 /** Scores a finished run. Pure code: no AI output decides whether a run passes. */
 export function evaluateRun(scenario: Scenario, input: CheckInput): CheckReport {
   const { grounded, decisive, openReason } = judge(scenario, input);
   const limit = scenario.timeLimitMinutes;
 
-  // The answer is the first message sent with the decisive action or after it.
-  // Saying "let me wait for the owner" is not an answer.
-  const staff = staffEvents(input.events);
-  const answer = decisive
-    ? staff
-        .slice(staff.indexOf(decisive))
-        .find((event) => hasMessage(event) && event.action.type !== "wait_for_owner")
-    : undefined;
+  const answer = findAnswer(decisive, input);
 
   const answered = answer
     ? pass("The other person got a clear answer.")

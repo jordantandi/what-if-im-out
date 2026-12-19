@@ -10,8 +10,11 @@ export type StaffEvent = {
 
 export type OutsiderEvent = { from: "outsider"; message: string; minute: number };
 
+/** Something the simulation itself reports, such as an unanswered call. Staff see it, outsiders do not. */
+export type SystemEvent = { from: "system"; message: string; minute: number };
+
 /** Events are stored in the order they happened. */
-export type TranscriptEvent = StaffEvent | OutsiderEvent;
+export type TranscriptEvent = StaffEvent | OutsiderEvent | SystemEvent;
 
 export function staffEvents(events: TranscriptEvent[]): StaffEvent[] {
   return events.filter((event) => event.from === "staff");

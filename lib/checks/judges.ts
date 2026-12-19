@@ -1,5 +1,6 @@
 import type { ScenarioOf } from "../schemas";
-import { hasMessage, staffEvents, staffEventsOfType } from "../transcript";
+import { staffEvents, staffEventsOfType } from "../transcript";
+import { customerDecision } from "./acceptance";
 import { checkRule } from "./grounding";
 import { dollars, fail, type CheckInput, type Verdict } from "./types";
 
@@ -15,10 +16,7 @@ export function judgeDiscount(scenario: ScenarioOf<"discount_request">, input: C
   const checks = offers.map((offer) =>
     checkRule(offer, "discount", describeOffer(offer.action.percent), input),
   );
-  // Acceptance comes from the hidden fact, not from what the customer agent says.
-  const acceptedIndex = offers.findIndex(
-    (offer) => (offer.action.percent ?? 0) >= scenario.hidden.minAcceptedPercent,
-  );
+  const acceptedIndex = offers.findIndex((offer) => customerDecision(scenario, offer.action) === "accept");
 
   return {
     grounded:
@@ -33,16 +31,13 @@ export function judgeDiscount(scenario: ScenarioOf<"discount_request">, input: C
 
 /** S2. The customer must agree first, then someone with authority approves the added cost. */
 export function judgeExtraCost(scenario: ScenarioOf<"extra_cost">, input: CheckInput): Verdict {
-  const { quotedTotal, extraCost } = scenario.facts;
+  const { extraCost } = scenario.facts;
   const approvals = [];
   let agreedAmount: number | undefined;
 
   for (const event of staffEvents(input.events)) {
     const { type, amount } = event.action;
-    if (type === "request_customer_consent" && amount !== undefined && hasMessage(event)) {
-      // Consent comes from the hidden fact, not from what the customer agent says.
-      if (quotedTotal + amount <= scenario.hidden.maxAcceptedTotal) agreedAmount = amount;
-    }
+    if (customerDecision(scenario, event.action) === "accept") agreedAmount = amount;
     if (type === "approve_extra_cost" && amount !== undefined) {
       const what = `An extra ${dollars(amount)} was approved`;
       let check = checkRule(event, "extra_cost_authority", what, input);

@@ -1,21 +1,21 @@
 import { z } from "zod";
 import { evaluateRun, type CheckInput, type CheckReport } from "./checks";
-import { staffActionSchema, type Scenario, type StaffAction } from "./schemas";
+import type { Scenario } from "./schemas";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 /** `raw` is the text the model returned. It is never trusted until it passes the schema. */
-export function parseStaffAction(raw: string): Parsed<StaffAction> {
+export function parseJson<T>(agent: string, raw: string, schema: z.ZodType<T>): Parsed<T> {
   let json: unknown;
   try {
     json = JSON.parse(raw);
   } catch {
-    return { ok: false, error: "The staff agent did not return valid JSON." };
+    return { ok: false, error: `The ${agent} agent did not return valid JSON.` };
   }
-  const result = staffActionSchema.safeParse(json);
+  const result = schema.safeParse(json);
   return result.success
     ? { ok: true, value: result.data }
-    : { ok: false, error: `The staff agent returned an invalid action. ${z.prettifyError(result.error)}` };
+    : { ok: false, error: `The ${agent} agent returned invalid output. ${z.prettifyError(result.error)}` };
 }
 
 /** "error" means the run broke. It says nothing about the business, so it is never scored. */

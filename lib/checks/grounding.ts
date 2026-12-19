@@ -1,4 +1,4 @@
-import { getStaffName } from "../data";
+import { getStaffName } from "../names";
 import type { RuleKind } from "../schemas";
 import type { StaffEvent } from "../transcript";
 import { dollars, fail, pass, type Check, type CheckInput } from "./types";

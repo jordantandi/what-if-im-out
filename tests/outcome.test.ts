@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { business } from "@/lib/data";
-import { concludeRun, parseStaffAction } from "@/lib/outcome";
+import { concludeRun, parseJson } from "@/lib/outcome";
+import { staffActionSchema } from "@/lib/schemas";
 import { scenarioOf } from "./helpers";
 
 describe("AI output", () => {
@@ -9,7 +10,7 @@ describe("AI output", () => {
 
   test("a valid action is accepted", () => {
     const action = { type: "reply", message: "Hi", ruleId: null, rationale: "Greeting." };
-    expect(parseStaffAction(JSON.stringify(action))).toEqual({ ok: true, value: action });
+    expect(parseJson("staff", JSON.stringify(action), staffActionSchema)).toEqual({ ok: true, value: action });
   });
 
   test.each([
@@ -19,7 +20,7 @@ describe("AI output", () => {
     ["a discount with no percent", '{"type":"offer_discount","ruleId":null,"rationale":"x"}'],
     ["an approval with no amount", '{"type":"approve_extra_cost","ruleId":null,"rationale":"x"}'],
   ])("%s gives error, not failed", (_, raw) => {
-    const parsed = parseStaffAction(raw);
+    const parsed = parseJson("staff", raw, staffActionSchema);
     expect(parsed.ok).toBe(false);
     if (parsed.ok) return;
     const outcome = concludeRun(s1, input, parsed.error);

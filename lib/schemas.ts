@@ -79,6 +79,13 @@ const paymentVerificationAnswerSchema = z.object({
   verifyVia: z.literal("call_known_number"),
 });
 
+/** The limits here are the form limits. The server checks them again on every request. */
+export const ownerAnswerSchema = z.discriminatedUnion("kind", [
+  discountAnswerSchema,
+  extraCostAnswerSchema,
+  paymentVerificationAnswerSchema,
+]);
+
 // ---------- Scenarios ----------
 
 const scenarioBase = {
@@ -167,6 +174,11 @@ export const staffActionSchema = z
     }
   });
 
+// ---------- Outsider messages ----------
+
+export const outsiderReplySchema = z.object({ message: z.string().trim().min(1) });
+
+export type OwnerAnswer = z.infer<typeof ownerAnswerSchema>;
 export type Rule = z.infer<typeof ruleSchema>;
 export type RuleKind = z.infer<typeof ruleKindSchema>;
 export type Business = z.infer<typeof businessSchema>;
