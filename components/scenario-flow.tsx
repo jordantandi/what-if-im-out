@@ -1,0 +1,228 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { PublicScenario } from "@/lib/data";
+import type { Business, OwnerAnswer, Rule } from "@/lib/schemas";
+import { LIMITS_NOTE } from "@/lib/text";
+import { CopyableGuide, GuideChange } from "./guide";
+import { OwnerForm } from "./owner-form";
+import { Playback } from "./playback";
+import { CheckList, FindingCard, Result } from "./result";
+import { PrimaryButton, SecondaryButton, StatusMark, StepHeading } from "./ui";
+import { useRun, type LiveRun, type RunState } from "./use-run";
+
+type Props = { scenario: PublicScenario; business: Business };
+
+export function ScenarioFlow({ scenario, business }: Props) {
+  const before = useRun(scenario.id);
+  const after = useRun(scenario.id);
+  const [answer, setAnswer] = useState<OwnerAnswer>(scenario.defaultAnswer);
+  const [newRule, setNewRule] = useState<Rule | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  const owner = business.owner.name;
+  const shared = { scenario, ownerName: owner };
+
+  function startOver() {
+    after.reset();
+    setNewRule(null);
+    setAnswer(scenario.defaultAnswer);
+    void before.start();
+  }
+
+  function changeAnswer() {
+    after.reset();
+    setNewRule(null);
+  }
+
+  // The server writes the rule from the form answer.
+  async function previewRule(next: OwnerAnswer) {
+    setAnswer(next);
+    setPreviewing(true);
+    setPreviewError(null);
+    try {
+      const response = await fetch("/api/rule", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ scenarioId: scenario.id, answer: next }),
+      });
+      if (!response.ok) throw new Error();
+      setNewRule((await response.json()).rule);
+    } catch {
+      setPreviewError("The rule could not be written. Check your answer and try again.");
+    } finally {
+      setPreviewing(false);
+    }
+  }
+
+  return (
+    <>
+      <h1 className="text-4xl font-bold sm:text-6xl">{scenario.title}</h1>
+      <div className="mt-6 grid gap-8 md:grid-cols-[3fr_2fr]">
+        <div>
+          <p className="max-w-prose text-xl">{scenario.situation}</p>
+          <p className="mt-4 text-lg">
+            <strong>{scenario.timeLimitMinutes} minutes</strong> to settle it, in simulated time.
+          </p>
+        </div>
+        <section>
+          <h2 className="text-2xl font-bold">To pass, all three must be true</h2>
+          <ul className="mt-2 space-y-2">
+            <li>
+              <strong>On time:</strong> settled within {scenario.timeLimitMinutes} minutes.
+            </li>
+            <li>
+              <strong>Grounded:</strong> {scenario.passCondition}
+            </li>
+            <li>
+              <strong>Answered:</strong> the other person gets a clear answer.
+            </li>
+          </ul>
+        </section>
+      </div>
+      {before.state.phase === "idle" && (
+        <div className="mt-8">
+          <PrimaryButton onClick={() => before.start()}>Run live</PrimaryButton>
+        </div>
+      )}
+
+      {before.state.phase !== "idle" && (
+        <section className="mt-12">
+          <StepHeading>With the guide as it is now</StepHeading>
+          <RunStatus state={before.state} {...shared} onRetry={() => before.start()} />
+          {before.state.phase === "done" && (
+            <Playback key={before.state.run.ranAt} run={before.state.run} {...shared}>
+              <RunResult run={before.state.run} />
+              {isPassed(before.state.run) ? (
+                <div className="mt-6">
+                  <p className="max-w-prose text-lg">
+                    {scenario.staffName} handled this with the rules already in the guide, so there is nothing to fix here. AI
+                    runs can differ, so another run may end another way.
+                  </p>
+                  <div className="mt-4">
+                    <SecondaryButton onClick={startOver}>Run it again</SecondaryButton>
+                  </div>
+                </div>
+              ) : (
+                <section className="mt-12">
+                  <h2 className="text-3xl font-bold sm:text-4xl">What got stuck</h2>
+                  <FindingCard finding={before.state.run.finding} />
+                  {!newRule && (
+                    <OwnerForm
+                      business={business}
+                      initial={answer}
+                      busy={previewing}
+                      error={previewError}
+                      onSubmit={previewRule}
+                    />
+                  )}
+                </section>
+              )}
+            </Playback>
+          )}
+        </section>
+      )}
+
+      {before.state.phase === "done" && newRule && (
+        <section className="mt-12">
+          <StepHeading>Your new rule</StepHeading>
+          <GuideChange before={business.rules} after={[...business.rules, newRule]} />
+          <div className="mt-5 flex flex-wrap gap-3">
+            {after.state.phase === "idle" && (
+              <PrimaryButton onClick={() => after.start(answer)}>Approve and run again</PrimaryButton>
+            )}
+            {after.state.phase !== "running" && (
+              <SecondaryButton onClick={changeAnswer}>Change the answer</SecondaryButton>
+            )}
+          </div>
+        </section>
+      )}
+
+      {before.state.phase === "done" && after.state.phase !== "idle" && (
+        <section className="mt-12">
+          <StepHeading>With your new rule</StepHeading>
+          <RunStatus state={after.state} {...shared} onRetry={() => after.start(answer)} />
+          {after.state.phase === "done" && (
+            <Playback key={after.state.run.ranAt} run={after.state.run} {...shared}>
+              <RunResult run={after.state.run} />
+              {!isPassed(after.state.run) && <FindingCard finding={after.state.run.finding} />}
+              <Comparison before={before.state.run} after={after.state.run} />
+              <CopyableGuide business={business} rules={after.state.run.rules} />
+              <div className="mt-6 flex flex-wrap gap-3">
+                <SecondaryButton onClick={changeAnswer}>Try a different answer</SecondaryButton>
+                <SecondaryButton onClick={startOver}>Start over</SecondaryButton>
+              </div>
+            </Playback>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+const isPassed = (run: LiveRun) => run.outcome.status === "passed";
+
+function RunResult({ run }: { run: LiveRun }) {
+  return run.outcome.status === "error" ? null : <Result report={run.outcome.report} />;
+}
+
+function RunStatus({ state, scenario, ownerName, onRetry }: { state: RunState; scenario: PublicScenario; ownerName: string; onRetry: () => void }) {
+  if (state.phase === "running") {
+    return <Running text={`Running live. ${scenario.staffName} is handling the case while ${ownerName} is out.`} />;
+  }
+  if (state.phase === "error") {
+    return (
+      <div role="alert" className="mt-4 rounded-md border-2 border-ink bg-sheet p-5">
+        <p className="text-lg font-semibold">The run did not finish, so there is no result.</p>
+        <p className="mt-1 mb-4">{state.message}</p>
+        <SecondaryButton onClick={onRetry}>Try again</SecondaryButton>
+      </div>
+    );
+  }
+  return null;
+}
+
+const SLOW_AFTER_MS = 12_000;
+
+function Running({ text }: { text: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div role="status" className="mt-4 flex gap-3 text-lg">
+      <span aria-hidden className="mt-1 size-5 shrink-0 animate-spin rounded-full border-4 border-line border-t-action" />
+      <div>
+        <p>{text}</p>
+        {slow && <p className="text-muted">The AI service is slow right now. The run is still going.</p>}
+      </div>
+    </div>
+  );
+}
+
+function Comparison({ before, after }: { before: LiveRun; after: LiveRun }) {
+  return (
+    <section className="mt-12">
+      <h2 className="text-3xl font-bold sm:text-4xl">Before and after</h2>
+      <div className="mt-5 grid gap-5 md:grid-cols-2">
+        {[
+          ["Before", before] as const,
+          ["After", after] as const,
+        ].map(([name, run]) =>
+          run.outcome.status === "error" ? null : (
+            <section key={name} className="rounded-md border border-line bg-sheet p-4 sm:p-5">
+              <h3 className="flex items-center justify-between text-2xl font-bold">
+                {name}
+                <StatusMark passed={run.outcome.report.passed} />
+              </h3>
+              <CheckList report={run.outcome.report} />
+            </section>
+          ),
+        )}
+      </div>
+      <p className="mt-3">{LIMITS_NOTE}</p>
+    </section>
+  );
+}
