@@ -1,1 +1,60 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), var(--font-barlow), sans-serif;
+
+  --color-board: #23433d;
+  --color-board-line: #3f645c;
+  --color-bench: #eceeea;
+  --color-sheet: #ffffff;
+  --color-ticket: #f6dd92;
+  --color-ink: #1c2624;
+  --color-muted: #53605c;
+  --color-line: #c9cfca;
+  --color-action: #b3400f;
+  --color-action-dark: #8f320b;
+  --color-pass: #1b6440;
+  --color-pass-soft: #e0f0e6;
+  --color-fail: #9c2419;
+  --color-fail-soft: #f9e5e1;
+}
+
+@layer base {
+  body {
+    @apply bg-bench font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-action);
+    outline-offset: 3px;
+  }
+  /* Headings take focus when a new step opens, so the page scrolls to them. They are not controls. */
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+}
+
+/* The painted pegboard the tickets hang on. */
+@utility pegboard {
+  background-color: var(--color-board);
+  background-image: radial-gradient(circle, #16302b 2px, transparent 2.6px);
+  background-size: 26px 26px;
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md px-5 py-2 text-lg font-semibold disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
