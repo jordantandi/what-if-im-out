@@ -24,7 +24,8 @@ export function CheckList({ report }: { report: CheckReport }) {
   );
 }
 
-export function Result({ report }: { report: CheckReport }) {
+/** The exact pass condition appears here, because before a run it would give the right decision away. */
+export function Result({ report, passCondition }: { report: CheckReport; passCondition: string }) {
   return (
     <section
       aria-label="Result"
@@ -33,7 +34,10 @@ export function Result({ report }: { report: CheckReport }) {
     >
       <StatusMark passed={report.passed} large />
       <CheckList report={report} />
-      <p className="mt-2">Code checked this result, not AI. {LIMITS_NOTE}</p>
+      <p className="max-w-prose border-t border-line pt-3">
+        <strong>What this case needed:</strong> {passCondition}
+      </p>
+      <p className="mt-3">Code checked this result, not AI. {LIMITS_NOTE}</p>
     </section>
   );
 }

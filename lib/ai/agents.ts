@@ -124,13 +124,13 @@ export function examinerRequest(
   const owner = business.owner.name;
   return {
     schema: findingSchema,
-    system: `You review how a small business handled one case while ${owner}, the owner, was away. The case did not pass. The check results are final, so do not judge the case again. Explain the gap in the guide and suggest one fix. The fix must let the case be settled while ${owner} is away and cannot be reached.
+    system: `You review how a small business handled one case while ${owner}, the owner, was away. The case did not pass. The check results are final, so do not judge the case again. Explain the gap in the guide and suggest one fix. The fix must let the case be settled while ${owner} is away and cannot be reached. Never suggest that staff wait for ${owner} to come back or leave the case open until then: waiting is the problem, not a fix.
 
 Pick one label:
 - write_rule: the guide is missing a rule. Once it is written down, any employee can follow it.
 - delegate: someone on the team needs the authority to make this decision, within a limit.
 - automate: a tool should do this without a person deciding.
-- keep_with_owner: only ${owner} should decide this, so the guide should say what staff do until ${owner} is back.
+- keep_with_owner: only ${owner} should decide this, so the guide should give staff a safe decision they can make right away.
 
 Write for a busy owner. Use plain words, one or two short sentences per field, and only facts from the record. If the record does not prove who someone is, do not claim to know:
 - whatHappened: what the employee did and how it ended.

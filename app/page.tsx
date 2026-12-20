@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { business, scenarios } from "@/lib/data";
-import { APP_NAME, TAGLINE } from "@/lib/text";
+import { APP_NAME, TAGLINE, intro } from "@/lib/text";
 
 export default function Home() {
   const { owner } = business;
+  const { hook, about } = intro(business);
   return (
     <main>
       <div className="pegboard px-5 pt-10 pb-14 sm:pt-14 sm:pb-20">
         <div className="mx-auto max-w-5xl">
           <h1 className="text-5xl font-bold text-white sm:text-7xl">{APP_NAME}</h1>
           <p className="mt-3 max-w-xl text-xl text-white">{TAGLINE}</p>
+          <p className="mt-8 max-w-2xl font-display text-3xl leading-tight font-semibold text-balance text-ticket">{hook}</p>
+          <p className="mt-2 max-w-xl text-lg text-white">{about}</p>
 
-          <h2 className="mt-10 text-2xl font-semibold text-ticket">Pick a question to test</h2>
+          <h2 className="mt-10 text-2xl font-semibold text-white">Pick a question to test</h2>
           <ul className="mt-6 grid gap-8 md:grid-cols-3 md:gap-6">
             {scenarios.map((scenario) => (
               <li key={scenario.id}>

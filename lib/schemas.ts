@@ -34,7 +34,12 @@ export const businessSchema = z.object({
     name: z.string().min(1),
     yearsWithoutFullWeekOff: z.number().int().nonnegative(),
   }),
-  business: z.object({ name: z.string().min(1), description: z.string().min(1) }),
+  business: z.object({
+    name: z.string().min(1),
+    /** Follows "is a fictional", such as "air conditioning service company". */
+    industry: z.string().min(1),
+    description: z.string().min(1),
+  }),
   staff: z
     .array(z.object({ id: z.string().min(1), name: z.string().min(1), role: z.string().min(1) }))
     .min(1),
@@ -92,7 +97,7 @@ const scenarioBase = {
   id: z.string().min(1),
   title: z.string().min(1),
   situation: z.string().min(1),
-  /** Shown to the user before a run. Never sent to the staff agent. */
+  /** Shown to the user with the result, not before the run. Never sent to the staff agent. */
   passCondition: z.string().min(1),
   staffId: z.string().min(1),
   timeLimitMinutes: z.number().int().positive(),

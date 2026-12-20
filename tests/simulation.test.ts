@@ -147,6 +147,7 @@ describe("what each agent sees", () => {
       // The expected rule kind. "discount" alone is an ordinary word, so only the coded names are checked.
       expect(prompt).not.toMatch(/extra_cost_authority|payment_verification|"kind"/);
     }
+    for (const prompt of examiner) expect(prompt).toContain(`Never suggest that staff wait for ${business.owner.name}`);
     for (const prompt of outsider) {
       for (const rule of business.rules) expect(prompt).not.toContain(rule.text);
       expect(prompt).not.toContain("rationale");

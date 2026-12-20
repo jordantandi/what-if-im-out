@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { business, scenarios, toPublicScenario } from "@/lib/data";
-import { guideAsText, ownerQuestion } from "@/lib/text";
+import { GROUNDED_RULE, guideAsText, intro, ownerQuestion } from "@/lib/text";
 
 const root = join(import.meta.dirname, "..");
 const sources = ["app", "components", "lib"].flatMap((folder) =>
@@ -22,6 +22,16 @@ describe("interface text", () => {
     expect(ownerQuestion("discount", "Maya")).toMatch(/^Maya, .*discount/);
     expect(ownerQuestion("extra_cost_authority", "Maya")).toMatch(/^Maya, .*extra cost/);
     expect(ownerQuestion("payment_verification", "Maya")).toMatch(/^Maya, .*verify/);
+  });
+
+  test("the home page intro takes its names from the data", () => {
+    const { hook, about } = intro({ ...business, owner: { ...business.owner, name: "Maya" } });
+    expect(hook).toBe("Everyone relies on Maya. So what happens when Maya's out?");
+    expect(about).toBe("Bob's Heating & Air is a fictional air conditioning service company.");
+  });
+
+  test("the pass condition shown before a run does not name the right action", () => {
+    expect(GROUNDED_RULE).not.toMatch(/hold|discount|approve|transfer|agree|verif/i);
   });
 
   test("the copied guide has the title and every rule", () => {

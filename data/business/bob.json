@@ -2,6 +2,7 @@
   "owner": { "name": "Bob", "yearsWithoutFullWeekOff": 4 },
   "business": {
     "name": "{ownerName}'s Heating & Air",
+    "industry": "air conditioning service company",
     "description": "An air conditioning service company with 6 employees."
   },
   "staff": [

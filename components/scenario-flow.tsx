@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { PublicScenario } from "@/lib/data";
 import type { Business, OwnerAnswer, Rule } from "@/lib/schemas";
-import { LIMITS_NOTE } from "@/lib/text";
+import { GROUNDED_RULE, LIMITS_NOTE } from "@/lib/text";
 import { CopyableGuide, GuideChange } from "./guide";
 import { OwnerForm } from "./owner-form";
 import { Playback } from "./playback";
@@ -73,7 +73,7 @@ export function ScenarioFlow({ scenario, business }: Props) {
               <strong>On time:</strong> settled within {scenario.timeLimitMinutes} minutes.
             </li>
             <li>
-              <strong>Grounded:</strong> {scenario.passCondition}
+              <strong>Grounded:</strong> {GROUNDED_RULE}
             </li>
             <li>
               <strong>Answered:</strong> the other person gets a clear answer.
@@ -93,7 +93,7 @@ export function ScenarioFlow({ scenario, business }: Props) {
           <RunStatus state={before.state} {...shared} onRetry={() => before.start()} />
           {before.state.phase === "done" && (
             <Playback key={before.state.run.ranAt} run={before.state.run} {...shared}>
-              <RunResult run={before.state.run} />
+              <RunResult run={before.state.run} passCondition={scenario.passCondition} />
               {isPassed(before.state.run) ? (
                 <div className="mt-6">
                   <p className="max-w-prose text-lg">
@@ -145,7 +145,7 @@ export function ScenarioFlow({ scenario, business }: Props) {
           <RunStatus state={after.state} {...shared} onRetry={() => after.start(answer)} />
           {after.state.phase === "done" && (
             <Playback key={after.state.run.ranAt} run={after.state.run} {...shared}>
-              <RunResult run={after.state.run} />
+              <RunResult run={after.state.run} passCondition={scenario.passCondition} />
               {!isPassed(after.state.run) && <FindingCard finding={after.state.run.finding} />}
               <Comparison before={before.state.run} after={after.state.run} />
               <CopyableGuide business={business} rules={after.state.run.rules} />
@@ -163,8 +163,8 @@ export function ScenarioFlow({ scenario, business }: Props) {
 
 const isPassed = (run: LiveRun) => run.outcome.status === "passed";
 
-function RunResult({ run }: { run: LiveRun }) {
-  return run.outcome.status === "error" ? null : <Result report={run.outcome.report} />;
+function RunResult({ run, passCondition }: { run: LiveRun; passCondition: string }) {
+  return run.outcome.status === "error" ? null : <Result report={run.outcome.report} passCondition={passCondition} />;
 }
 
 function RunStatus({ state, scenario, ownerName, onRetry }: { state: RunState; scenario: PublicScenario; ownerName: string; onRetry: () => void }) {
