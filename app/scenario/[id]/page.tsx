@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ScenarioFlow } from "@/components/scenario-flow";
 import { business, scenarios, toPublicScenario } from "@/lib/data";
+import { getRecording } from "@/lib/recordings";
 import { APP_NAME } from "@/lib/text";
 
 export const dynamicParams = false;
@@ -33,7 +34,12 @@ export default async function ScenarioPage({ params }: PageProps<"/scenario/[id]
         </nav>
       </header>
       <main className="mx-auto w-full max-w-[66.5rem] px-5 py-8 sm:py-12">
-        <ScenarioFlow key={id} scenario={toPublicScenario(scenario, business)} business={business} />
+        <ScenarioFlow
+          key={id}
+          scenario={toPublicScenario(scenario, business)}
+          business={business}
+          recording={getRecording(id)}
+        />
         <section className="mt-14 border-t border-line pt-6">
           <h2 className="text-2xl font-bold">Test another question</h2>
           <ul className="mt-2 text-lg">

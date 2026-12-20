@@ -37,7 +37,11 @@ export function createGemini(): AskModel {
       // Log the status and error type only. The browser gets a generic message.
       console.error(`Gemini call failed: status=${status ?? "none"} type=${(error as Error).name}`);
       throw new RunError(
-        status === 429 ? "The Gemini API quota is used up for now." : "The Gemini API did not respond.",
+        status === 429
+          ? "The Gemini API quota is used up for now."
+          : status === undefined
+            ? "The Gemini API did not respond."
+            : "The Gemini API returned an error.",
         status !== undefined && status >= 500,
       );
     }

@@ -4,13 +4,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PublicScenario } from "@/lib/data";
 import { describeAction } from "@/lib/text";
 import type { TranscriptEvent } from "@/lib/transcript";
-import { prefersReducedMotion } from "./ui";
-import type { LiveRun } from "./use-run";
+import { RunSource, prefersReducedMotion } from "./ui";
+import type { ShownRun } from "./use-run";
 
 const STEP_MS = 1400;
 
 type Props = {
-  run: LiveRun;
+  run: ShownRun;
   scenario: PublicScenario;
   ownerName: string;
   /** Shown once every event is on screen. */
@@ -43,13 +43,7 @@ export function Playback({ run, scenario, ownerName, children }: Props) {
     <>
       <div className="mt-5 rounded-md border border-line bg-sheet">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3 sm:px-6">
-          <p>
-            <strong>Live run</strong>
-            <span className="text-muted">
-              {" "}
-              {new Date(run.ranAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}, {run.model}
-            </span>
-          </p>
+          <RunSource run={run} />
           <Clock minute={minute} limit={scenario.timeLimitMinutes} />
         </div>
         <ol aria-live="polite" aria-label="What happened" className="px-4 py-2 sm:px-6">

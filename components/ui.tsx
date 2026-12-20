@@ -26,6 +26,19 @@ export function SecondaryButton(props: React.ComponentProps<"button">) {
   return <button type="button" {...props} className="btn border-2 border-ink bg-sheet hover:bg-bench" />;
 }
 
+/** Says where a run came from: "Recorded run, Dec 20, 2026, 6:40 PM, model". */
+export function RunSource({ run }: { run: { mode: "live" | "recorded"; ranAt: string; model: string } }) {
+  return (
+    <p>
+      <strong>{run.mode === "live" ? "Live run" : "Recorded run"}</strong>
+      <span className="text-muted">
+        {" "}
+        {new Date(run.ranAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}, {run.model}
+      </span>
+    </p>
+  );
+}
+
 /** Status always has an icon and a word, never color alone. */
 export function StatusMark({ passed, large = false }: { passed: boolean; large?: boolean }) {
   return (
