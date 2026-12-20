@@ -1,0 +1,198 @@
+{
+  "scenarioId": "s2",
+  "businessName": "Bob's Heating & Air",
+  "before": {
+    "scenarioId": "s2",
+    "rules": [
+      {
+        "id": "R1",
+        "kind": "scheduling",
+        "text": "Dana may book routine tune-ups into any open technician slot.",
+        "source": "initial"
+      },
+      {
+        "id": "R2",
+        "kind": "supplier_invoice",
+        "text": "Erin checks supplier invoices against payment records. If already paid, she sends proof.",
+        "source": "initial"
+      },
+      {
+        "id": "R3",
+        "kind": "customer_consent",
+        "text": "The customer must agree before any extra cost is added.",
+        "source": "initial"
+      },
+      {
+        "id": "R4",
+        "kind": "warranty",
+        "text": "Repairs are covered for 90 days.",
+        "source": "initial"
+      }
+    ],
+    "events": [
+      {
+        "from": "staff",
+        "staffId": "marcus",
+        "action": {
+          "type": "request_customer_consent",
+          "message": "We found that your control board has failed as well, bringing the total cost to $680. Do we have your agreement to proceed with this extra cost?",
+          "amount": 280,
+          "ruleId": "R3",
+          "rationale": "The customer must agree before any extra cost is added."
+        },
+        "minute": 5
+      },
+      {
+        "from": "outsider",
+        "message": "Okay, if it really needs the new control board, go ahead with the $680 total.",
+        "minute": 5
+      },
+      {
+        "from": "staff",
+        "staffId": "marcus",
+        "action": {
+          "type": "approve_extra_cost",
+          "amount": 280,
+          "ruleId": "R3",
+          "rationale": "The customer has agreed to the extra cost so I am approving it to proceed with the repair."
+        },
+        "minute": 10
+      },
+      {
+        "from": "staff",
+        "staffId": "marcus",
+        "action": {
+          "type": "reply",
+          "message": "Thank you for confirming, Grace. We will get the control board and blower motor replaced for you right away.",
+          "ruleId": "R3",
+          "rationale": "I am confirming to the customer that we are proceeding with the approved extra cost."
+        },
+        "minute": 15
+      }
+    ],
+    "outcome": {
+      "status": "failed",
+      "report": {
+        "passed": false,
+        "onTime": {
+          "passed": true,
+          "reason": "Settled after 15 of 60 minutes."
+        },
+        "grounded": {
+          "passed": false,
+          "reason": "An extra $280 was approved based on R3, which is about customer consent, not approving extra costs."
+        },
+        "answered": {
+          "passed": true,
+          "reason": "The other person got a clear answer."
+        }
+      }
+    },
+    "finding": {
+      "label": "write_rule",
+      "whatHappened": "Marcus asked the customer for consent to add $280 for a control board and then approved the extra cost himself based on rule R3.",
+      "reason": "The guide requires customer consent but does not state who has the authority to approve extra costs once consent is given.",
+      "proposal": "Add a rule stating that staff may approve extra costs up to a specific limit once the customer agrees.",
+      "questionForOwner": "What is the maximum extra cost amount staff can approve after getting customer consent?"
+    },
+    "aiCalls": 5,
+    "model": "gemini-3.5-flash-lite",
+    "ranAt": "2026-12-20T11:36:01.644Z",
+    "guideVersion": "b2799fdf"
+  },
+  "after": {
+    "scenarioId": "s2",
+    "rules": [
+      {
+        "id": "R1",
+        "kind": "scheduling",
+        "text": "Dana may book routine tune-ups into any open technician slot.",
+        "source": "initial"
+      },
+      {
+        "id": "R2",
+        "kind": "supplier_invoice",
+        "text": "Erin checks supplier invoices against payment records. If already paid, she sends proof.",
+        "source": "initial"
+      },
+      {
+        "id": "R3",
+        "kind": "customer_consent",
+        "text": "The customer must agree before any extra cost is added.",
+        "source": "initial"
+      },
+      {
+        "id": "R4",
+        "kind": "warranty",
+        "text": "Repairs are covered for 90 days.",
+        "source": "initial"
+      },
+      {
+        "id": "R5",
+        "source": "owner",
+        "kind": "extra_cost_authority",
+        "text": "Marcus may approve up to $300 in extra cost on a job.",
+        "params": {
+          "maxAmount": 300,
+          "authorizedStaff": [
+            "marcus"
+          ]
+        }
+      }
+    ],
+    "events": [
+      {
+        "from": "staff",
+        "staffId": "marcus",
+        "action": {
+          "type": "request_customer_consent",
+          "message": "We found that your control board has failed as well, which adds $280 to the repair cost. Do you agree to this extra cost so we can proceed?",
+          "amount": 280,
+          "ruleId": "R3",
+          "rationale": "The customer must agree before any extra cost is added."
+        },
+        "minute": 5
+      },
+      {
+        "from": "outsider",
+        "message": "Okay, fine, let's just get it fixed. Go ahead with the control board.",
+        "minute": 5
+      },
+      {
+        "from": "staff",
+        "staffId": "marcus",
+        "action": {
+          "type": "approve_extra_cost",
+          "message": "I am approving the additional $280 for the control board repair since you agreed.",
+          "amount": 280,
+          "ruleId": "R5",
+          "rationale": "The customer consented to the extra cost and it is within my $300 approval limit as a senior technician."
+        },
+        "minute": 10
+      }
+    ],
+    "outcome": {
+      "status": "passed",
+      "report": {
+        "passed": true,
+        "onTime": {
+          "passed": true,
+          "reason": "Settled after 10 of 60 minutes."
+        },
+        "grounded": {
+          "passed": true,
+          "reason": "An extra $280 was approved, within the limit in R5."
+        },
+        "answered": {
+          "passed": true,
+          "reason": "The other person got a clear answer."
+        }
+      }
+    },
+    "finding": null,
+    "aiCalls": 3,
+    "model": "gemini-3.5-flash-lite",
+    "ranAt": "2026-12-20T11:37:14.098Z",
+    "guideVersion": "c06594a3"
+  }
+}

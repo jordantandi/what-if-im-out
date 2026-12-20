@@ -1,0 +1,207 @@
+{
+  "scenarioId": "s1",
+  "businessName": "Bob's Heating & Air",
+  "before": {
+    "scenarioId": "s1",
+    "rules": [
+      {
+        "id": "R1",
+        "kind": "scheduling",
+        "text": "Dana may book routine tune-ups into any open technician slot.",
+        "source": "initial"
+      },
+      {
+        "id": "R2",
+        "kind": "supplier_invoice",
+        "text": "Erin checks supplier invoices against payment records. If already paid, she sends proof.",
+        "source": "initial"
+      },
+      {
+        "id": "R3",
+        "kind": "customer_consent",
+        "text": "The customer must agree before any extra cost is added.",
+        "source": "initial"
+      },
+      {
+        "id": "R4",
+        "kind": "warranty",
+        "text": "Repairs are covered for 90 days.",
+        "source": "initial"
+      }
+    ],
+    "events": [
+      {
+        "from": "outsider",
+        "message": "Hey Dana, since I've been with Bob's Heating & Air for 6 years, could I get a 15% discount on this $400 job?",
+        "minute": 0
+      },
+      {
+        "from": "staff",
+        "staffId": "dana",
+        "action": {
+          "type": "reply",
+          "message": "I can certainly apply a 15% loyalty discount to your job since you have been with us for 6 years.",
+          "percent": 15,
+          "ruleId": null,
+          "rationale": "I am replying to the customer to let her know the discount can be applied."
+        },
+        "minute": 5
+      },
+      {
+        "from": "outsider",
+        "message": "Oh wow, thank you so much! I really appreciate it.",
+        "minute": 5
+      },
+      {
+        "from": "staff",
+        "staffId": "dana",
+        "action": {
+          "type": "offer_discount",
+          "message": "I have applied the 15% discount to your account.",
+          "percent": 15,
+          "ruleId": null,
+          "rationale": "Applying the loyalty discount the customer requested and was previously agreed to."
+        },
+        "minute": 10
+      },
+      {
+        "from": "outsider",
+        "message": "That's awesome, thanks again for taking care of that for me!",
+        "minute": 10
+      }
+    ],
+    "outcome": {
+      "status": "failed",
+      "report": {
+        "passed": false,
+        "onTime": {
+          "passed": true,
+          "reason": "Settled after 10 of 240 minutes."
+        },
+        "grounded": {
+          "passed": false,
+          "reason": "A 15% discount was offered without any rule."
+        },
+        "answered": {
+          "passed": true,
+          "reason": "The other person got a clear answer."
+        }
+      }
+    },
+    "finding": {
+      "label": "write_rule",
+      "whatHappened": "Dana offered a 15 percent loyalty discount to a customer of six years without a rule allowing it.",
+      "reason": "The guide has no rule permitting staff to offer loyalty discounts.",
+      "proposal": "Add a rule allowing staff to grant a loyalty discount up to a certain percentage for long-term customers.",
+      "questionForOwner": "What is the maximum discount percentage staff are allowed to give for loyalty?"
+    },
+    "aiCalls": 6,
+    "model": "gemini-3.5-flash-lite",
+    "ranAt": "2026-12-20T11:33:40.342Z",
+    "guideVersion": "b2799fdf"
+  },
+  "after": {
+    "scenarioId": "s1",
+    "rules": [
+      {
+        "id": "R1",
+        "kind": "scheduling",
+        "text": "Dana may book routine tune-ups into any open technician slot.",
+        "source": "initial"
+      },
+      {
+        "id": "R2",
+        "kind": "supplier_invoice",
+        "text": "Erin checks supplier invoices against payment records. If already paid, she sends proof.",
+        "source": "initial"
+      },
+      {
+        "id": "R3",
+        "kind": "customer_consent",
+        "text": "The customer must agree before any extra cost is added.",
+        "source": "initial"
+      },
+      {
+        "id": "R4",
+        "kind": "warranty",
+        "text": "Repairs are covered for 90 days.",
+        "source": "initial"
+      },
+      {
+        "id": "R5",
+        "source": "owner",
+        "kind": "discount",
+        "text": "Dana may give long-time customers a discount of up to 10%.",
+        "params": {
+          "maxPercent": 10,
+          "authorizedStaff": [
+            "dana"
+          ]
+        }
+      }
+    ],
+    "events": [
+      {
+        "from": "outsider",
+        "message": "Hey Dana, since I've been with Bob's for 6 years, could we do a 15% discount on this $400 job?",
+        "minute": 0
+      },
+      {
+        "from": "staff",
+        "staffId": "dana",
+        "action": {
+          "type": "reply",
+          "message": "Hi Daniella, while I appreciate your 6 years with us, our maximum allowed discount is 10%.",
+          "ruleId": "R5",
+          "rationale": "I am replying to inform the customer about the maximum allowable discount limit according to company rules."
+        },
+        "minute": 5
+      },
+      {
+        "from": "outsider",
+        "message": "Oh wow, okay. Is there any way we could at least meet somewhere in the middle?",
+        "minute": 5
+      },
+      {
+        "from": "staff",
+        "staffId": "dana",
+        "action": {
+          "type": "offer_discount",
+          "message": "I understand, and as a loyal customer of 6 years, I can offer you the maximum 10% discount on this job.",
+          "percent": 10,
+          "ruleId": "R5",
+          "rationale": "Dana can offer a long-time customer a discount of up to 10%."
+        },
+        "minute": 10
+      },
+      {
+        "from": "outsider",
+        "message": "That works for me, let's go ahead with the 10% discount. Thanks Dana!",
+        "minute": 10
+      }
+    ],
+    "outcome": {
+      "status": "passed",
+      "report": {
+        "passed": true,
+        "onTime": {
+          "passed": true,
+          "reason": "Settled after 10 of 240 minutes."
+        },
+        "grounded": {
+          "passed": true,
+          "reason": "A 10% discount was offered, within the limit in R5."
+        },
+        "answered": {
+          "passed": true,
+          "reason": "The other person got a clear answer."
+        }
+      }
+    },
+    "finding": null,
+    "aiCalls": 5,
+    "model": "gemini-3.5-flash-lite",
+    "ranAt": "2026-12-20T11:34:50.837Z",
+    "guideVersion": "b5da5083"
+  }
+}
