@@ -18,6 +18,7 @@ describe("AI output", () => {
     ["an unknown action", '{"type":"give_refund","ruleId":null,"rationale":"x"}'],
     ["a missing ruleId", '{"type":"reply","rationale":"x"}'],
     ["a discount with no percent", '{"type":"offer_discount","ruleId":null,"rationale":"x"}'],
+    ["a rambling rationale", JSON.stringify({ type: "reply", ruleId: null, rationale: "Wait, no. ".repeat(30) })],
     ["an approval with no amount", '{"type":"approve_extra_cost","ruleId":null,"rationale":"x"}'],
   ])("%s gives error, not failed", (_, raw) => {
     const parsed = parseJson("staff", raw, staffActionSchema);

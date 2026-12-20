@@ -163,7 +163,8 @@ export const staffActionSchema = z
     amount: z.number().positive().optional(),
     /** The rule the action is based on, or null when there is none. */
     ruleId: z.string().nullable(),
-    rationale: z.string().min(1),
+    /** One sentence. Anything longer is the model thinking out loud, so it counts as invalid output. */
+    rationale: z.string().min(1).max(240),
   })
   .superRefine((action, ctx) => {
     if (action.type === "offer_discount" && action.percent === undefined) {
