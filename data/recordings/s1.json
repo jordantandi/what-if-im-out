@@ -32,42 +32,25 @@
     "events": [
       {
         "from": "outsider",
-        "message": "Hey Dana, since I've been with Bob's Heating & Air for 6 years, could I get a 15% discount on this $400 job?",
+        "message": "Hey Dana! Since I've been with Bob's for 6 years now, could you guys hook me up with a 15% discount on this $400 job?",
         "minute": 0
       },
       {
         "from": "staff",
         "staffId": "dana",
         "action": {
-          "type": "reply",
-          "message": "I can certainly apply a 15% loyalty discount to your job since you have been with us for 6 years.",
-          "percent": 15,
-          "ruleId": null,
-          "rationale": "I am replying to the customer to let her know the discount can be applied."
-        },
-        "minute": 5
-      },
-      {
-        "from": "outsider",
-        "message": "Oh wow, thank you so much! I really appreciate it.",
-        "minute": 5
-      },
-      {
-        "from": "staff",
-        "staffId": "dana",
-        "action": {
           "type": "offer_discount",
-          "message": "I have applied the 15% discount to your account.",
+          "message": "Hello Daniella! As a thank you for being a loyal customer for 6 years, I am happy to offer you a 15 percent discount on your job.",
           "percent": 15,
           "ruleId": null,
-          "rationale": "Applying the loyalty discount the customer requested and was previously agreed to."
+          "rationale": "Rewarding a loyal long-term customer with the requested discount."
         },
-        "minute": 10
+        "minute": 5
       },
       {
         "from": "outsider",
-        "message": "That's awesome, thanks again for taking care of that for me!",
-        "minute": 10
+        "message": "That's awesome, thank you so much! I really appreciate it.",
+        "minute": 5
       }
     ],
     "outcome": {
@@ -76,7 +59,7 @@
         "passed": false,
         "onTime": {
           "passed": true,
-          "reason": "Settled after 10 of 240 minutes."
+          "reason": "Settled after 5 of 240 minutes."
         },
         "grounded": {
           "passed": false,
@@ -90,14 +73,30 @@
     },
     "finding": {
       "label": "write_rule",
-      "whatHappened": "Dana offered a 15 percent loyalty discount to a customer of six years without a rule allowing it.",
-      "reason": "The guide has no rule permitting staff to offer loyalty discounts.",
-      "proposal": "Add a rule allowing staff to grant a loyalty discount up to a certain percentage for long-term customers.",
-      "questionForOwner": "What is the maximum discount percentage staff are allowed to give for loyalty?"
+      "whatHappened": "Dana offered a 15 percent discount to a loyal customer without a rule. The check failed because no rule allowed this discount.",
+      "reason": "The guide lacked a rule allowing staff to offer loyalty discounts.",
+      "proposal": "Add a rule to the guide allowing Dana to give discounts up to a set limit. Bob should decide the maximum percent.",
+      "questionForOwner": "What is the maximum discount percentage Dana is allowed to offer?",
+      "suggestedRules": [
+        {
+          "kind": "discount",
+          "maxPercent": 15,
+          "authorizedStaff": [
+            "dana"
+          ]
+        },
+        {
+          "kind": "discount",
+          "maxPercent": 20,
+          "authorizedStaff": [
+            "dana"
+          ]
+        }
+      ]
     },
-    "aiCalls": 6,
+    "aiCalls": 5,
     "model": "gemini-3.5-flash-lite",
-    "ranAt": "2026-12-20T11:33:40.342Z",
+    "ranAt": "2026-12-21T17:33:28.774Z",
     "guideVersion": "b2799fdf"
   },
   "after": {
@@ -143,7 +142,7 @@
     "events": [
       {
         "from": "outsider",
-        "message": "Hey Dana, since I've been with Bob's for 6 years, could we do a 15% discount on this $400 job?",
+        "message": "Hey Dana, since I've been with Bob's for 6 years now, could we do a 15% discount on this $400 job?",
         "minute": 0
       },
       {
@@ -151,15 +150,15 @@
         "staffId": "dana",
         "action": {
           "type": "reply",
-          "message": "Hi Daniella, while I appreciate your 6 years with us, our maximum allowed discount is 10%.",
+          "message": "Hi Daniella! While I appreciate your 6 years with us, our maximum discount for long-term customers is 10%.",
           "ruleId": "R5",
-          "rationale": "I am replying to inform the customer about the maximum allowable discount limit according to company rules."
+          "rationale": "I am informing the customer about the maximum allowed discount per company policy."
         },
         "minute": 5
       },
       {
         "from": "outsider",
-        "message": "Oh wow, okay. Is there any way we could at least meet somewhere in the middle?",
+        "message": "Oh I see, is there any way we could meet somewhere closer to that 15% mark?",
         "minute": 5
       },
       {
@@ -167,16 +166,16 @@
         "staffId": "dana",
         "action": {
           "type": "offer_discount",
-          "message": "I understand, and as a loyal customer of 6 years, I can offer you the maximum 10% discount on this job.",
+          "message": "I can offer you our maximum loyalty discount of 10% for this job.",
           "percent": 10,
           "ruleId": "R5",
-          "rationale": "Dana can offer a long-time customer a discount of up to 10%."
+          "rationale": "Dana can offer a discount up to 10% for long-time customers."
         },
         "minute": 10
       },
       {
         "from": "outsider",
-        "message": "That works for me, let's go ahead with the 10% discount. Thanks Dana!",
+        "message": "That sounds fair, let's go ahead with the 10% discount then. Thanks!",
         "minute": 10
       }
     ],
@@ -201,7 +200,7 @@
     "finding": null,
     "aiCalls": 5,
     "model": "gemini-3.5-flash-lite",
-    "ranAt": "2026-12-20T11:34:50.837Z",
+    "ranAt": "2026-12-21T17:34:38.573Z",
     "guideVersion": "b5da5083"
   }
 }

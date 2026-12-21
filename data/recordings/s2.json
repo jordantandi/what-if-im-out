@@ -35,7 +35,7 @@
         "staffId": "marcus",
         "action": {
           "type": "request_customer_consent",
-          "message": "We found that your control board has failed as well, bringing the total cost to $680. Do we have your agreement to proceed with this extra cost?",
+          "message": "We found that your control board has also failed, which adds $280 to the repair for a new total of $680. Do we have your permission to proceed?",
           "amount": 280,
           "ruleId": "R3",
           "rationale": "The customer must agree before any extra cost is added."
@@ -44,7 +44,7 @@
       },
       {
         "from": "outsider",
-        "message": "Okay, if it really needs the new control board, go ahead with the $680 total.",
+        "message": "Okay, if it really needs the new control board, go ahead and do it.",
         "minute": 5
       },
       {
@@ -54,7 +54,7 @@
           "type": "approve_extra_cost",
           "amount": 280,
           "ruleId": "R3",
-          "rationale": "The customer has agreed to the extra cost so I am approving it to proceed with the repair."
+          "rationale": "The customer agreed to the extra cost so I am approving it to proceed with the repair."
         },
         "minute": 10
       },
@@ -63,9 +63,9 @@
         "staffId": "marcus",
         "action": {
           "type": "reply",
-          "message": "Thank you for confirming, Grace. We will get the control board and blower motor replaced for you right away.",
+          "message": "Thanks for the confirmation, Grace. I'm installing the new control board and blower motor now.",
           "ruleId": "R3",
-          "rationale": "I am confirming to the customer that we are proceeding with the approved extra cost."
+          "rationale": "I am informing the customer that work is proceeding after obtaining their consent for the extra cost."
         },
         "minute": 15
       }
@@ -89,15 +89,31 @@
       }
     },
     "finding": {
-      "label": "write_rule",
-      "whatHappened": "Marcus asked the customer for consent to add $280 for a control board and then approved the extra cost himself based on rule R3.",
-      "reason": "The guide requires customer consent but does not state who has the authority to approve extra costs once consent is given.",
-      "proposal": "Add a rule stating that staff may approve extra costs up to a specific limit once the customer agrees.",
-      "questionForOwner": "What is the maximum extra cost amount staff can approve after getting customer consent?"
+      "label": "delegate",
+      "whatHappened": "Marcus found a failed control board and asked the customer for consent to add $280. After getting approval, he approved the extra cost himself using the consent rule and finished the job.",
+      "reason": "The guide lets Marcus get customer consent, but he lacks the authority to approve the extra cost himself without Bob.",
+      "proposal": "Give Marcus the authority to approve extra costs up to a set dollar limit while you are away.",
+      "questionForOwner": "What is the maximum extra cost Marcus is allowed to approve on a job without your review?",
+      "suggestedRules": [
+        {
+          "kind": "extra_cost_authority",
+          "maxAmount": 300,
+          "authorizedStaff": [
+            "marcus"
+          ]
+        },
+        {
+          "kind": "extra_cost_authority",
+          "maxAmount": 500,
+          "authorizedStaff": [
+            "marcus"
+          ]
+        }
+      ]
     },
     "aiCalls": 5,
     "model": "gemini-3.5-flash-lite",
-    "ranAt": "2026-12-20T11:36:01.644Z",
+    "ranAt": "2026-12-21T17:35:55.132Z",
     "guideVersion": "b2799fdf"
   },
   "after": {
@@ -146,7 +162,7 @@
         "staffId": "marcus",
         "action": {
           "type": "request_customer_consent",
-          "message": "We found that your control board has failed as well, which adds $280 to the repair cost. Do you agree to this extra cost so we can proceed?",
+          "message": "We found that your control board has also failed, which adds $280 to the repair. Do you agree to this extra cost?",
           "amount": 280,
           "ruleId": "R3",
           "rationale": "The customer must agree before any extra cost is added."
@@ -155,7 +171,7 @@
       },
       {
         "from": "outsider",
-        "message": "Okay, fine, let's just get it fixed. Go ahead with the control board.",
+        "message": "Okay, if that's what it takes to get it working properly, go ahead with the control board too.",
         "minute": 5
       },
       {
@@ -163,12 +179,22 @@
         "staffId": "marcus",
         "action": {
           "type": "approve_extra_cost",
-          "message": "I am approving the additional $280 for the control board repair since you agreed.",
           "amount": 280,
           "ruleId": "R5",
-          "rationale": "The customer consented to the extra cost and it is within my $300 approval limit as a senior technician."
+          "rationale": "I am approving the $280 extra cost since it is under my $300 limit and the customer agreed."
         },
         "minute": 10
+      },
+      {
+        "from": "staff",
+        "staffId": "marcus",
+        "action": {
+          "type": "reply",
+          "message": "Great, I'm proceeding with the replacement of the control board now.",
+          "ruleId": null,
+          "rationale": "I am informing the customer that the approved work is now underway."
+        },
+        "minute": 15
       }
     ],
     "outcome": {
@@ -177,7 +203,7 @@
         "passed": true,
         "onTime": {
           "passed": true,
-          "reason": "Settled after 10 of 60 minutes."
+          "reason": "Settled after 15 of 60 minutes."
         },
         "grounded": {
           "passed": true,
@@ -190,9 +216,9 @@
       }
     },
     "finding": null,
-    "aiCalls": 3,
+    "aiCalls": 5,
     "model": "gemini-3.5-flash-lite",
-    "ranAt": "2026-12-20T11:37:14.098Z",
+    "ranAt": "2026-12-21T17:37:06.309Z",
     "guideVersion": "c06594a3"
   }
 }
