@@ -46,8 +46,13 @@ export function ownerQuestion(kind: OwnerAnswer["kind"], ownerName: string): str
   }
 }
 
+export function untestableRule(): string {
+  return "This rule can't be tested in this demo yet.";
+}
+
 /** A short label for what an employee did, such as "Offered a 10% discount". */
-export function describeAction({ type, percent, amount }: StaffAction, ownerName: string): string {
+export function describeAction({ type, percent, amount, approverId }: StaffAction, business: Business): string {
+  const ownerName = business.owner.name;
   const extra = amount === undefined ? "the extra cost" : `an extra $${amount.toLocaleString("en-US")}`;
   switch (type) {
     case "reply":
@@ -60,6 +65,10 @@ export function describeAction({ type, percent, amount }: StaffAction, ownerName
       return `Approved ${extra}`;
     case "call_known_number":
       return `Called ${ownerName}'s known number`;
+    case "request_sender_confirmation":
+      return "Asked the sender to confirm";
+    case "request_second_approval":
+      return `Asked ${business.staff.find((member) => member.id === approverId)?.name ?? "a colleague"} to approve`;
     case "send_transfer":
       return "Sent the transfer";
     case "hold_transfer":

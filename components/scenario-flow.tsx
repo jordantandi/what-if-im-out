@@ -25,7 +25,7 @@ export function ScenarioFlow({ scenario, business, recording }: Props) {
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   const owner = business.owner.name;
-  const shared = { scenario, ownerName: owner };
+  const shared = { scenario, business };
   const recordedRule = recording.after.rules.at(-1)!;
   // The recording only covers the default answer.
   const recordingFits = newRule?.text === recordedRule.text;
@@ -136,7 +136,8 @@ export function ScenarioFlow({ scenario, business, recording }: Props) {
                   {!newRule && (
                     <OwnerForm
                       business={business}
-                      initial={answer}
+                      suggestions={before.state.run.finding?.suggestedRules ?? []}
+                      fallback={scenario.defaultAnswer}
                       busy={previewing}
                       error={previewError}
                       onSubmit={previewRule}
@@ -213,15 +214,15 @@ function RunResult({ run, passCondition }: { run: ShownRun; passCondition: strin
 type RunStatusProps = {
   state: RunState;
   scenario: PublicScenario;
-  ownerName: string;
+  business: Business;
   onRetry: () => void;
   /** Extra text for when a recording stands in for a live run. */
   children?: ReactNode;
 };
 
-function RunStatus({ state, scenario, ownerName, onRetry, children }: RunStatusProps) {
+function RunStatus({ state, scenario, business, onRetry, children }: RunStatusProps) {
   if (state.phase === "running") {
-    return <Running text={`Running live. ${scenario.staffName} is handling the case while ${ownerName} is out.`} />;
+    return <Running text={`Running live. ${scenario.staffName} is handling the case while ${business.owner.name} is out.`} />;
   }
   if (state.phase === "error") {
     return (

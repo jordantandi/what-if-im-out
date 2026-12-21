@@ -5,7 +5,7 @@ import { MAX_ATTEMPTS, recordAll } from "@/lib/recording";
 import { findingSchema, staffActionSchema } from "@/lib/schemas";
 import { scenarioOf } from "./helpers";
 
-const FINDING = { label: "write_rule", whatHappened: "x", reason: "x", proposal: "x", questionForOwner: "x" };
+const FINDING = { label: "write_rule", whatHappened: "x", reason: "x", proposal: "x", questionForOwner: "x", suggestedRules: [] };
 
 /** The employee always waits, so every finished run fails. The first `broken` staff calls hit an API error. */
 function record(broken: number) {

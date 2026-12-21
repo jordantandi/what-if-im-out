@@ -6,12 +6,32 @@ export function buildOwnerRule(answer: OwnerAnswer, business: Business): Rule {
   const base = { id: `R${business.rules.length + 1}`, source: "owner" as const };
 
   if (answer.kind === "payment_verification") {
-    return {
-      ...base,
-      kind: answer.kind,
-      text: "No sudden money transfers unless the request is verified by calling a phone number we already know. If it cannot be verified, hold the transfer.",
-      params: { verifyVia: answer.verifyVia },
-    };
+    const params = { verifyVia: answer.verifyVia };
+    switch (answer.verifyVia) {
+      case "call_known_number":
+        return {
+          ...base,
+          kind: answer.kind,
+          text: "No sudden money transfers unless the request is verified by calling a phone number we already know. If it cannot be verified, hold the transfer.",
+          params,
+        };
+      case "ask_sender":
+        return {
+          ...base,
+          kind: answer.kind,
+          text: "Before a sudden money transfer, ask the sender to confirm by message that the request is real. Send it only after they confirm.",
+          params,
+        };
+      case "two_staff_approval": {
+        const { minAmount = 0, secondApprover = "" } = answer;
+        return {
+          ...base,
+          kind: answer.kind,
+          text: `Transfers of $${minAmount.toLocaleString("en-US")} or more need approval from ${getStaffName(business, secondApprover)} before they are sent. Without that approval, hold the transfer.`,
+          params: { ...params, minAmount, secondApprover },
+        };
+      }
+    }
   }
 
   const authorizedStaff = [...new Set(answer.authorizedStaff)];

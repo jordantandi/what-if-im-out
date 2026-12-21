@@ -30,6 +30,7 @@ export function renderConversation(events: TranscriptEvent[], scenario: Scenario
     const details = [
       action.percent !== undefined && `percent=${action.percent}`,
       action.amount !== undefined && `amount=${action.amount}`,
+      action.approverId !== undefined && `approverId=${action.approverId}`,
       `rule=${action.ruleId ?? "none"}`,
       viewer === "examiner" && `rationale="${action.rationale}"`,
     ].filter(Boolean);

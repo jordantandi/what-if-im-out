@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PublicScenario } from "@/lib/data";
+import type { Business } from "@/lib/schemas";
 import { describeAction } from "@/lib/text";
 import type { TranscriptEvent } from "@/lib/transcript";
 import { RunSource, prefersReducedMotion } from "./ui";
@@ -12,13 +13,13 @@ const STEP_MS = 1400;
 type Props = {
   run: ShownRun;
   scenario: PublicScenario;
-  ownerName: string;
+  business: Business;
   /** Shown once every event is on screen. */
   children: ReactNode;
 };
 
 /** Plays a finished run event by event, next to the simulated clock. */
-export function Playback({ run, scenario, ownerName, children }: Props) {
+export function Playback({ run, scenario, business, children }: Props) {
   const total = run.events.length;
   const [shown, setShown] = useState(() =>
     prefersReducedMotion() ? total : Math.min(1, total),
@@ -48,7 +49,7 @@ export function Playback({ run, scenario, ownerName, children }: Props) {
         </div>
         <ol aria-live="polite" aria-label="What happened" className="px-4 py-2 sm:px-6">
           {run.events.slice(0, shown).map((event, index) => (
-            <EventRow key={index} event={event} scenario={scenario} ownerName={ownerName} />
+            <EventRow key={index} event={event} scenario={scenario} business={business} />
           ))}
         </ol>
         {!done && (
@@ -80,7 +81,7 @@ function Clock({ minute, limit }: { minute: number; limit: number }) {
   );
 }
 
-function EventRow({ event, scenario, ownerName }: { event: TranscriptEvent; scenario: PublicScenario; ownerName: string }) {
+function EventRow({ event, scenario, business }: { event: TranscriptEvent; scenario: PublicScenario; business: Business }) {
   const late = event.minute > scenario.timeLimitMinutes;
   return (
     <li className="grid grid-cols-[3.75rem_1fr] gap-3 border-b border-line py-4 last:border-b-0">
@@ -96,7 +97,7 @@ function EventRow({ event, scenario, ownerName }: { event: TranscriptEvent; scen
         <div>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-semibold">{scenario.staffName}</span>
-            <span className="rounded-sm bg-ticket px-2 py-0.5 font-medium">{describeAction(event.action, ownerName)}</span>
+            <span className="rounded-sm bg-ticket px-2 py-0.5 font-medium">{describeAction(event.action, business)}</span>
             {(event.action.ruleId || event.action.type !== "reply") && (
               <span className="text-muted">{event.action.ruleId ? `Based on ${event.action.ruleId}` : "No rule named"}</span>
             )}

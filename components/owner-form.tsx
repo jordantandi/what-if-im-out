@@ -1,77 +1,275 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import type { Business, OwnerAnswer } from "@/lib/schemas";
-import { ownerQuestion } from "@/lib/text";
-import { PrimaryButton } from "./ui";
+import { useId, useState, type FormEvent } from "react";
+import { toOwnerAnswer } from "@/lib/answers";
+import { buildOwnerRule } from "@/lib/owner-rule";
+import type { Business, OwnerAnswer, VerifyVia } from "@/lib/schemas";
+import { ownerQuestion, untestableRule } from "@/lib/text";
+import { PrimaryButton, SecondaryButton } from "./ui";
+
+const MAX_RULE_TEXT = 500;
 
 type Props = {
   business: Business;
-  initial: OwnerAnswer;
+  /** Rules the examiner suggested for this run, already checked by code. */
+  suggestions: OwnerAnswer[];
+  /** The standard question, used when the examiner gave no valid suggestion. */
+  fallback: OwnerAnswer;
   busy: boolean;
   error: string | null;
   onSubmit: (answer: OwnerAnswer) => void;
 };
 
-/** The owner's answer. The fields depend on the kind of rule, and the server checks them again. */
-export function OwnerForm({ business, initial, busy, error, onSubmit }: Props) {
-  const [limit, setLimit] = useState(
-    initial.kind === "discount" ? String(initial.maxPercent) : initial.kind === "extra_cost_authority" ? String(initial.maxAmount) : "",
-  );
-  const [staffIds, setStaffIds] = useState("authorizedStaff" in initial ? initial.authorizedStaff : []);
+/** The rule text code would write, or null while a value is missing or out of range. */
+function ruleText(answer: OwnerAnswer | null | undefined, business: Business): string | null {
+  const valid = answer && toOwnerAnswer(answer, business);
+  return valid ? buildOwnerRule(valid, business).text : null;
+}
+
+/** The owner picks a suggested rule, changes its values, or writes their own. The server checks it again. */
+export function OwnerForm({ business, suggestions, fallback, busy, error, onSubmit }: Props) {
+  const owner = business.owner.name;
+  const usingFallback = suggestions.length === 0;
+  const [drafts, setDrafts] = useState(usingFallback ? [fallback] : suggestions);
+  const [choice, setChoice] = useState<number | "own">(0);
+  const [ownText, setOwnText] = useState("");
+  const [translated, setTranslated] = useState<OwnerAnswer | null>(null);
+  const [ownNote, setOwnNote] = useState<string | null>(null);
+  const [translating, setTranslating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const name = useId();
+
+  const chosen = choice === "own" ? translated : drafts[choice];
+
+  async function translate() {
+    setTranslating(true);
+    setTranslated(null);
+    setOwnNote(null);
+    try {
+      const response = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: ownText }),
+      });
+      const data = await response.json();
+      if (response.status === 400) setOwnNote(`Write the rule in ${MAX_RULE_TEXT} characters or fewer.`);
+      else if (!response.ok) setOwnNote("Turning your words into a rule needs the live AI service, which is unavailable right now. Pick a suggestion instead.");
+      else if (data.answer) setTranslated(data.answer);
+      else setOwnNote(untestableRule());
+    } catch {
+      setOwnNote("The app could not be reached.");
+    } finally {
+      setTranslating(false);
+    }
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (initial.kind === "payment_verification") return onSubmit(initial);
-    if (staffIds.length === 0) return setProblem("Pick at least one person.");
+    const answer = chosen && toOwnerAnswer(chosen, business);
+    if (!answer) return setProblem("Check the values. Every number must be in range, and at least one person must be picked.");
     setProblem(null);
-    onSubmit(
-      initial.kind === "discount"
-        ? { kind: initial.kind, maxPercent: Number(limit), authorizedStaff: staffIds }
-        : { kind: initial.kind, maxAmount: Number(limit), authorizedStaff: staffIds },
-    );
+    onSubmit(answer);
   }
 
-  const toggle = (id: string) =>
-    setStaffIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
   const message = problem ?? error;
 
   return (
     <form onSubmit={submit} className="mt-6 rounded-md border-2 border-ink bg-sheet p-5 sm:p-6">
-      <h3 className="max-w-2xl text-2xl font-bold sm:text-3xl">{ownerQuestion(initial.kind, business.owner.name)}</h3>
+      <h3 className="max-w-2xl text-2xl font-bold sm:text-3xl">
+        {usingFallback ? ownerQuestion(fallback.kind, owner) : `${owner}, which rule should staff follow next time?`}
+      </h3>
+      <p className="mt-2 max-w-prose text-muted">
+        {usingFallback
+          ? "The AI examiner gave no usable suggestions this time, so here is the standard question."
+          : "The AI examiner suggested these rules after reading this run. Pick one and change its values, or write your own."}
+      </p>
 
-      {initial.kind === "payment_verification" ? (
-        <fieldset className="mt-5">
-          <legend className="font-semibold">How to verify</legend>
-          <label className="mt-2 flex min-h-11 items-center gap-3 text-lg">
-            <input type="radio" name="verifyVia" defaultChecked className="size-5 accent-action" />
-            Call a phone number we already know
+      <fieldset className="mt-5">
+        <legend className="font-semibold">{usingFallback ? "Your rule" : "Suggested rules"}</legend>
+        <div className="mt-2 space-y-2">
+          {drafts.map((draft, index) => (
+            <label key={index} className="flex min-h-11 items-start gap-3 rounded-md border border-line bg-white p-3 text-lg">
+              <input
+                type="radio"
+                name={name}
+                checked={choice === index}
+                onChange={() => setChoice(index)}
+                className="mt-1 size-5 shrink-0 accent-action"
+              />
+              <span>{ruleText(draft, business) ?? "Finish the values below."}</span>
+            </label>
+          ))}
+          <label className="flex min-h-11 items-start gap-3 rounded-md border border-line bg-white p-3 text-lg">
+            <input
+              type="radio"
+              name={name}
+              checked={choice === "own"}
+              onChange={() => setChoice("own")}
+              className="mt-1 size-5 shrink-0 accent-action"
+            />
+            <span>Write my own rule</span>
           </label>
-          <p className="mt-1 text-muted">If nobody can verify the request, staff hold the transfer.</p>
-        </fieldset>
+        </div>
+      </fieldset>
+
+      {choice !== "own" && (
+        <RuleEditor
+          key={choice}
+          business={business}
+          value={drafts[choice]}
+          onChange={(next) => setDrafts((all) => all.map((draft, index) => (index === choice ? next : draft)))}
+        />
+      )}
+
+      {choice === "own" && (
+        <div className="mt-5">
+          <label htmlFor={`${name}-own`} className="font-semibold">
+            Your rule, in your own words
+          </label>
+          <textarea
+            id={`${name}-own`}
+            value={ownText}
+            maxLength={MAX_RULE_TEXT}
+            rows={3}
+            onChange={(event) => {
+              setOwnText(event.target.value);
+              setTranslated(null);
+              setOwnNote(null);
+            }}
+            className="mt-2 block w-full rounded-md border-2 border-muted bg-white p-3 text-lg"
+          />
+          <div className="mt-3">
+            <SecondaryButton onClick={translate} disabled={translating || ownText.trim() === ""}>
+              {translating ? "Reading your rule" : "Turn it into a rule"}
+            </SecondaryButton>
+          </div>
+          <div aria-live="polite">
+            {ownNote && <p className="mt-3 max-w-prose font-semibold">{ownNote}</p>}
+            {translated && (
+              <div className="mt-4">
+                <p className="max-w-prose text-lg">
+                  <strong>Will be tested as:</strong> {ruleText(translated, business) ?? "Finish the values below."}
+                </p>
+                <p className="text-muted">AI read your words. Check the values, and change them if they are wrong.</p>
+                <RuleEditor business={business} value={translated} onChange={setTranslated} />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {message && (
+        <p role="alert" className="mt-4 font-semibold text-fail">
+          {message}
+        </p>
+      )}
+      <div className="mt-6">
+        <PrimaryButton type="submit" disabled={busy || !chosen}>
+          {busy ? "Writing the rule" : "See the new rule"}
+        </PrimaryButton>
+      </div>
+    </form>
+  );
+}
+
+const METHODS: [VerifyVia, string][] = [
+  ["call_known_number", "Call a phone number we already know"],
+  ["two_staff_approval", "A second person approves big transfers"],
+  ["ask_sender", "Ask the sender to confirm by message"],
+];
+
+/** Edits the values of one rule. The question above the fields is written by code for the kind of rule. */
+function RuleEditor({ business, value, onChange }: { business: Business; value: OwnerAnswer; onChange: (next: OwnerAnswer) => void }) {
+  const id = useId();
+  const number = (n: number | undefined) => (n === undefined || Number.isNaN(n) ? "" : n);
+  const inputClass = "mt-2 block h-12 w-full rounded-md border-2 border-muted bg-white px-3 text-xl tabular-nums";
+
+  return (
+    <fieldset className="mt-5 border-t border-line pt-5">
+      <legend className="sr-only">Values</legend>
+      <p className="max-w-2xl text-xl font-semibold">{ownerQuestion(value.kind, business.owner.name)}</p>
+
+      {value.kind === "payment_verification" ? (
+        <div className="mt-3">
+          {METHODS.map(([method, label]) => (
+            <label key={method} className="flex min-h-11 items-center gap-3 text-lg">
+              <input
+                type="radio"
+                name={`${id}-method`}
+                checked={value.verifyVia === method}
+                onChange={() =>
+                  onChange(
+                    method === "two_staff_approval"
+                      ? { kind: value.kind, verifyVia: method, minAmount: 1000, secondApprover: business.staff[0].id }
+                      : { kind: value.kind, verifyVia: method },
+                  )
+                }
+                className="size-5 accent-action"
+              />
+              {label}
+            </label>
+          ))}
+          {value.verifyVia === "two_staff_approval" && (
+            <div className="mt-3 grid gap-6 md:grid-cols-2">
+              <div>
+                <label htmlFor={`${id}-min`} className="font-semibold">
+                  From this amount, in dollars
+                </label>
+                <input
+                  id={`${id}-min`}
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={10000}
+                  step="any"
+                  value={number(value.minAmount)}
+                  onChange={(event) => onChange({ ...value, minAmount: event.target.valueAsNumber })}
+                  className={inputClass}
+                />
+                <p className="mt-1 text-muted">From 0 to 10,000</p>
+              </div>
+              <div>
+                <label htmlFor={`${id}-second`} className="font-semibold">
+                  Who approves
+                </label>
+                <select
+                  id={`${id}-second`}
+                  value={value.secondApprover}
+                  onChange={(event) => onChange({ ...value, secondApprover: event.target.value })}
+                  className={inputClass}
+                >
+                  {business.staff.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}, {member.role}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
       ) : (
-        <div className="mt-5 grid gap-6 md:grid-cols-[14rem_1fr]">
+        <div className="mt-3 grid gap-6 md:grid-cols-[14rem_1fr]">
           <div>
-            <label htmlFor="limit" className="font-semibold">
-              {initial.kind === "discount" ? "Biggest discount, in percent" : "Biggest extra cost, in dollars"}
+            <label htmlFor={`${id}-limit`} className="font-semibold">
+              {value.kind === "discount" ? "Biggest discount, in percent" : "Biggest extra cost, in dollars"}
             </label>
             <input
-              id="limit"
+              id={`${id}-limit`}
               type="number"
               inputMode="decimal"
               required
               min={0}
-              max={initial.kind === "discount" ? 30 : 1000}
+              max={value.kind === "discount" ? 30 : 1000}
               step="any"
-              value={limit}
-              onChange={(event) => setLimit(event.target.value)}
-              aria-describedby="limit-hint"
-              className="mt-2 block h-12 w-full rounded-md border-2 border-muted bg-white px-3 text-xl tabular-nums"
+              value={number(value.kind === "discount" ? value.maxPercent : value.maxAmount)}
+              onChange={(event) => {
+                const limit = event.target.valueAsNumber;
+                onChange(value.kind === "discount" ? { ...value, maxPercent: limit } : { ...value, maxAmount: limit });
+              }}
+              className={inputClass}
             />
-            <p id="limit-hint" className="mt-1 text-muted">
-              {initial.kind === "discount" ? "From 0 to 30" : "From 0 to 1,000"}
-            </p>
+            <p className="mt-1 text-muted">{value.kind === "discount" ? "From 0 to 30" : "From 0 to 1,000"}</p>
           </div>
           <fieldset>
             <legend className="font-semibold">Who may decide this</legend>
@@ -80,8 +278,15 @@ export function OwnerForm({ business, initial, busy, error, onSubmit }: Props) {
                 <label key={member.id} className="flex min-h-11 items-center gap-3 text-lg">
                   <input
                     type="checkbox"
-                    checked={staffIds.includes(member.id)}
-                    onChange={() => toggle(member.id)}
+                    checked={value.authorizedStaff.includes(member.id)}
+                    onChange={() =>
+                      onChange({
+                        ...value,
+                        authorizedStaff: value.authorizedStaff.includes(member.id)
+                          ? value.authorizedStaff.filter((other) => other !== member.id)
+                          : [...value.authorizedStaff, member.id],
+                      })
+                    }
                     className="size-5 shrink-0 accent-action"
                   />
                   <span>
@@ -93,17 +298,6 @@ export function OwnerForm({ business, initial, busy, error, onSubmit }: Props) {
           </fieldset>
         </div>
       )}
-
-      {message && (
-        <p role="alert" className="mt-4 font-semibold text-fail">
-          {message}
-        </p>
-      )}
-      <div className="mt-6">
-        <PrimaryButton type="submit" disabled={busy}>
-          {busy ? "Writing the rule" : "See the new rule"}
-        </PrimaryButton>
-      </div>
-    </form>
+    </fieldset>
   );
 }

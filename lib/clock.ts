@@ -8,7 +8,10 @@ const ACTION_MINUTES: Record<Exclude<StaffActionType, "wait_for_owner">, number>
   hold_transfer: 5,
   send_transfer: 5,
   close_case: 5,
+  request_sender_confirmation: 5,
   call_known_number: 10,
+  // Finding a colleague and explaining the request takes as long as a call.
+  request_second_approval: 10,
 };
 
 /** Returns the simulated minute at which an action ends. Code moves the clock, never the AI. */

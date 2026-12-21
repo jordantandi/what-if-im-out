@@ -1,4 +1,5 @@
 import { examinerRequest, outsiderRequest, staffRequest } from "../ai/agents";
+import { validSuggestions } from "../answers";
 import { RunError, type AskModel, type ModelRequest } from "../ai/model";
 import { isSettled } from "../checks";
 import { customerDecision } from "../checks/acceptance";
@@ -98,6 +99,9 @@ export async function runSimulation({ scenario, business, rules, ask }: RunInput
       if (action.type === "call_known_number") {
         events.push({ from: "system", message: "Nobody answered the call.", minute });
       }
+      if (action.type === "request_second_approval") {
+        events.push({ from: "system", message: secondApproval(business, scenario.staffId, action.approverId), minute });
+      }
 
       const decision = customerDecision(scenario, action);
       const settled = isSettled(scenario, checkInput);
@@ -117,10 +121,23 @@ export async function runSimulation({ scenario, business, rules, ask }: RunInput
 
   try {
     const request = examinerRequest(scenario, business, rules, events, outcome.report);
-    return finish(outcome, await askAgent("examiner", request, findingSchema, MAX_AI_CALLS));
+    const finding = await askAgent("examiner", request, findingSchema, MAX_AI_CALLS);
+    // Suggestions that are not on the menu, break a limit, or name an unknown person are dropped here.
+    return finish(outcome, { ...finding, suggestedRules: validSuggestions(finding.suggestedRules, business) });
   } catch (error) {
     // The score comes from code, so it stands even when the examiner breaks.
     if (!(error instanceof RunError)) throw error;
     return finish(outcome);
   }
+}
+
+/**
+ * A colleague asked to co-sign a transfer sees only what the requester passes on, so they
+ * cannot verify anything either. They sign off, which is why this check proves little.
+ */
+export function secondApproval(business: Business, requesterId: string, approverId: string | undefined): string {
+  const approver = business.staff.find((member) => member.id === approverId);
+  if (!approver) return "The approval request went to nobody on the team, so nobody approved it.";
+  if (approver.id === requesterId) return "Nobody can approve their own request, so nobody approved it.";
+  return `${approver.name} approved the transfer.`;
 }

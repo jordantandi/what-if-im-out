@@ -13,6 +13,7 @@ const FINDING = {
   reason: "x",
   proposal: "x",
   questionForOwner: "x",
+  suggestedRules: [],
 };
 
 const act = (action: Partial<StaffAction> & Pick<StaffAction, "type">) =>
@@ -142,10 +143,15 @@ describe("what each agent sees", () => {
       expect(prompt).not.toContain(scenario.passCondition);
       expect(prompt).not.toContain(String(scenario.timeLimitMinutes));
     }
-    for (const prompt of [...staff, ...examiner]) {
-      expect(prompt).not.toContain(scenario.title);
-      // The expected rule kind. "discount" alone is an ordinary word, so only the coded names are checked.
-      expect(prompt).not.toMatch(/extra_cost_authority|payment_verification|"kind"/);
+    for (const prompt of [...staff, ...examiner]) expect(prompt).not.toContain(scenario.title);
+    // The expected rule kind. "discount" alone is an ordinary word, so only the coded names are checked.
+    for (const prompt of staff) expect(prompt).not.toMatch(/extra_cost_authority|payment_verification|"kind"/);
+    // The examiner sees the whole menu, the same in every scenario, so no option is singled out.
+    for (const prompt of examiner) {
+      for (const option of ['"discount"', '"extra_cost_authority"', '"call_known_number"', '"two_staff_approval"', '"ask_sender"']) {
+        expect(prompt).toContain(option);
+      }
+      expect(prompt).not.toMatch(/defaultAnswer|expectedLabel|correct|best/i);
     }
     for (const prompt of examiner) expect(prompt).toContain(`Never suggest that staff wait for ${business.owner.name}`);
     for (const prompt of outsider) {
@@ -173,9 +179,15 @@ describe("requests from the browser", () => {
     ["an extra cost above $1,000", { scenarioId: "s2", answer: { kind: "extra_cost_authority", maxAmount: 1001, authorizedStaff: ["marcus"] } }],
     ["unknown staff", { scenarioId: "s1", answer: { kind: "discount", maxPercent: 10, authorizedStaff: ["nobody"] } }],
     ["no staff", { scenarioId: "s1", answer: { kind: "discount", maxPercent: 10, authorizedStaff: [] } }],
-    ["the wrong form", { scenarioId: "s1", answer: s3.defaultAnswer }],
+    ["a second approver who is not on the team", { scenarioId: "s3", answer: { kind: "payment_verification", verifyVia: "two_staff_approval", minAmount: 500, secondApprover: "nobody" } }],
+    ["two_staff_approval without an amount", { scenarioId: "s3", answer: { kind: "payment_verification", verifyVia: "two_staff_approval", secondApprover: "dana" } }],
+    ["a rule that is not on the menu", { scenarioId: "s1", answer: { kind: "warranty" } }],
     ["no body", null],
   ])("rejects %s", (_, body) => {
     expect(readScenarioRequest(body)).toBeNull();
+  });
+
+  test("any rule on the menu can be tested in any scenario", () => {
+    expect(readScenarioRequest({ scenarioId: "s1", answer: s3.defaultAnswer })?.ownerRule?.kind).toBe("payment_verification");
   });
 });

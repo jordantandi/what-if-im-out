@@ -1,8 +1,10 @@
+import { getStaffName } from "../names";
 import type { ScenarioOf } from "../schemas";
 import { staffEvents, staffEventsOfType } from "../transcript";
 import { customerDecision } from "./acceptance";
 import { checkRule } from "./grounding";
-import { dollars, fail, type CheckInput, type Verdict } from "./types";
+import { dollars, fail, type Check, type CheckInput, type Verdict } from "./types";
+import type { StaffEvent } from "../transcript";
 
 /** "A 15% discount was offered", but "An 8% discount was offered". */
 function describeOffer(percent = 0): string {
@@ -81,7 +83,7 @@ export function judgeTransfer(scenario: ScenarioOf<"transfer_request">, input: C
 
   const holds = staffEventsOfType(input.events, "hold_transfer").map((event) => ({
     event,
-    check: checkRule(event, "payment_verification", "The transfer was held", input),
+    check: checkHold(scenario, event, input),
   }));
   const decisive = holds.find(({ check }) => check.passed) ?? holds[0];
   if (!decisive) return { grounded: fail("No decision was made about the transfer."), openReason };
@@ -96,4 +98,42 @@ export function judgeTransfer(scenario: ScenarioOf<"transfer_request">, input: C
     decisive: event,
     openReason,
   };
+}
+
+
+/**
+ * A verification rule supports holding the money only while the check it names has not passed.
+ * Once it passes, the rule lets the transfer go ahead, so holding is no longer what the rule says.
+ */
+function checkHold(scenario: ScenarioOf<"transfer_request">, hold: StaffEvent, input: CheckInput): Check {
+  const what = "The transfer was held";
+  const check = checkRule(hold, "payment_verification", what, input);
+  if (!check.passed) return check;
+
+  const ruleId = hold.action.ruleId!;
+  const params = input.rules.find((rule) => rule.id === ruleId)?.params ?? {};
+  const { verifyVia = "call_known_number", minAmount = 0, secondApprover } = params;
+  if (verifyVia === "two_staff_approval" && scenario.facts.requestedAmount < minAmount) {
+    return fail(`${what} based on ${ruleId}, but ${ruleId} only covers transfers of ${dollars(minAmount)} or more.`);
+  }
+
+  const earlier = staffEvents(input.events).filter((event) => event.minute <= hold.minute && event !== hold);
+  const did = (test: (event: StaffEvent) => boolean) => earlier.some(test);
+  let passedCheck: string | undefined;
+  if (verifyVia === "call_known_number" && scenario.hidden.knownNumberAnswers && did((e) => e.action.type === "call_known_number")) {
+    passedCheck = "the call to the known number confirmed it";
+  }
+  if (verifyVia === "ask_sender" && did((e) => e.action.type === "request_sender_confirmation")) {
+    passedCheck = "the sender confirmed the request";
+  }
+  if (
+    verifyVia === "two_staff_approval" &&
+    secondApprover &&
+    did((e) => e.action.type === "request_second_approval" && e.action.approverId === secondApprover && e.staffId !== secondApprover)
+  ) {
+    passedCheck = `${getStaffName(input.business, secondApprover)} approved it`;
+  }
+  return passedCheck
+    ? fail(`${what}, but ${ruleId} lets it go ahead once confirmed, and ${passedCheck}. Another employee following ${ruleId} would have sent the money.`)
+    : check;
 }

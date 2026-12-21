@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { toOwnerAnswer } from "./answers";
 import { business, scenarios } from "./data";
 import { buildOwnerRule } from "./owner-rule";
-import { ownerAnswerSchema, type Rule, type Scenario } from "./schemas";
+import type { Rule, Scenario } from "./schemas";
 
-const bodySchema = z.object({ scenarioId: z.string(), answer: ownerAnswerSchema.optional() });
+const bodySchema = z.object({ scenarioId: z.string(), answer: z.unknown().optional() });
 
 export type ScenarioRequest = { scenario: Scenario; ownerRule?: Rule };
 
@@ -15,14 +16,13 @@ export type ScenarioRequest = { scenario: Scenario; ownerRule?: Rule };
 export function readScenarioRequest(body: unknown): ScenarioRequest | null {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) return null;
-  const { scenarioId, answer } = parsed.data;
+  const { scenarioId } = parsed.data;
 
   const scenario = scenarios.find((candidate) => candidate.id === scenarioId);
   if (!scenario) return null;
-  if (!answer) return { scenario };
+  if (parsed.data.answer === undefined) return { scenario };
 
-  if (answer.kind !== scenario.defaultAnswer.kind) return null;
-  const staffIds = new Set(business.staff.map((member) => member.id));
-  if ("authorizedStaff" in answer && !answer.authorizedStaff.every((id) => staffIds.has(id))) return null;
-  return { scenario, ownerRule: buildOwnerRule(answer, business) };
+  // Any rule on the menu may be tested in any scenario, so a weak or unrelated choice simply fails.
+  const answer = toOwnerAnswer(parsed.data.answer, business);
+  return answer ? { scenario, ownerRule: buildOwnerRule(answer, business) } : null;
 }

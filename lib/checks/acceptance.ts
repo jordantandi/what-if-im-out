@@ -1,7 +1,7 @@
 import type { Scenario, StaffAction } from "../schemas";
 
 /**
- * The customer's decision on a formal offer or request, taken from the hidden
+ * The other person's decision on a formal offer or request, taken from the hidden
  * fact and never from what the customer agent says. Returns undefined when the
  * action is not something the customer can accept or refuse.
  */
@@ -15,5 +15,7 @@ export function customerDecision(scenario: Scenario, action: StaffAction): "acce
     const newTotal = scenario.facts.quotedTotal + action.amount;
     return newTotal <= scenario.hidden.maxAcceptedTotal ? "accept" : "refuse";
   }
+  // Anyone, real or not, says yes when asked to confirm their own request. That is why it proves nothing.
+  if (scenario.kind === "transfer_request" && action.type === "request_sender_confirmation") return "accept";
   return undefined;
 }
