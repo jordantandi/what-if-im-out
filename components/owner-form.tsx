@@ -26,12 +26,17 @@ function ruleText(answer: OwnerAnswer | null | undefined, business: Business): s
   return valid ? buildOwnerRule(valid, business).text : null;
 }
 
-/** The owner picks a suggested rule, changes its values, or writes their own. The server checks it again. */
+/** Calling a known number and asking the sender have no values, so there is nothing to adjust. */
+const hasDetails = (answer: OwnerAnswer) =>
+  answer.kind !== "payment_verification" || answer.verifyVia === "two_staff_approval";
+
+/** The owner picks a suggested rule, adjusts it, or writes their own. The server checks it again. */
 export function OwnerForm({ business, suggestions, fallback, busy, error, onSubmit }: Props) {
   const owner = business.owner.name;
   const usingFallback = suggestions.length === 0;
   const [drafts, setDrafts] = useState(usingFallback ? [fallback] : suggestions);
   const [choice, setChoice] = useState<number | "own">(0);
+  const [adjusting, setAdjusting] = useState(false);
   const [ownText, setOwnText] = useState("");
   const [translated, setTranslated] = useState<OwnerAnswer | null>(null);
   const [ownNote, setOwnNote] = useState<string | null>(null);
@@ -41,8 +46,15 @@ export function OwnerForm({ business, suggestions, fallback, busy, error, onSubm
 
   const chosen = choice === "own" ? translated : drafts[choice];
 
+  function choose(next: number | "own") {
+    setChoice(next);
+    setAdjusting(false);
+    setProblem(null);
+  }
+
   async function translate() {
     setTranslating(true);
+    setAdjusting(false);
     setTranslated(null);
     setOwnNote(null);
     try {
@@ -66,7 +78,10 @@ export function OwnerForm({ business, suggestions, fallback, busy, error, onSubm
   function submit(event: FormEvent) {
     event.preventDefault();
     const answer = chosen && toOwnerAnswer(chosen, business);
-    if (!answer) return setProblem("Check the values. Every number must be in range, and at least one person must be picked.");
+    if (!answer) {
+      setAdjusting(true);
+      return setProblem("Check the values. Every number must be in range, and at least one person must be picked.");
+    }
     setProblem(null);
     onSubmit(answer);
   }
@@ -81,7 +96,7 @@ export function OwnerForm({ business, suggestions, fallback, busy, error, onSubm
       <p className="mt-2 max-w-prose text-muted">
         {usingFallback
           ? "The AI examiner gave no usable suggestions this time, so here is the standard question."
-          : "The AI examiner suggested these rules after reading this run. Pick one and change its values, or write your own."}
+          : "The AI examiner suggested these rules after reading this run. Pick one, or write your own."}
       </p>
 
       <fieldset className="mt-5">
@@ -93,7 +108,7 @@ export function OwnerForm({ business, suggestions, fallback, busy, error, onSubm
                 type="radio"
                 name={name}
                 checked={choice === index}
-                onChange={() => setChoice(index)}
+                onChange={() => choose(index)}
                 className="mt-1 size-5 shrink-0 accent-action"
               />
               <span>{ruleText(draft, business) ?? "Finish the values below."}</span>
@@ -104,7 +119,7 @@ export function OwnerForm({ business, suggestions, fallback, busy, error, onSubm
               type="radio"
               name={name}
               checked={choice === "own"}
-              onChange={() => setChoice("own")}
+              onChange={() => choose("own")}
               className="mt-1 size-5 shrink-0 accent-action"
             />
             <span>Write my own rule</span>
@@ -113,11 +128,17 @@ export function OwnerForm({ business, suggestions, fallback, busy, error, onSubm
       </fieldset>
 
       {choice !== "own" && (
-        <RuleEditor
+        <AdjustableRule
           key={choice}
+          full={usingFallback}
+          open={adjusting}
+          onToggle={() => setAdjusting((open) => !open)}
           business={business}
           value={drafts[choice]}
-          onChange={(next) => setDrafts((all) => all.map((draft, index) => (index === choice ? next : draft)))}
+          onChange={(next) => {
+            setProblem(null);
+            setDrafts((all) => all.map((draft, index) => (index === choice ? next : draft)));
+          }}
         />
       )}
 
@@ -150,8 +171,17 @@ export function OwnerForm({ business, suggestions, fallback, busy, error, onSubm
                 <p className="max-w-prose text-lg">
                   <strong>Will be tested as:</strong> {ruleText(translated, business) ?? "Finish the values below."}
                 </p>
-                <p className="text-muted">AI read your words. Check the values, and change them if they are wrong.</p>
-                <RuleEditor business={business} value={translated} onChange={setTranslated} />
+                <p className="text-muted">AI read your words. If this is not what you meant, change your words and try again.</p>
+                <AdjustableRule
+                  open={adjusting}
+                  onToggle={() => setAdjusting((open) => !open)}
+                  business={business}
+                  value={translated}
+                  onChange={(next) => {
+                    setProblem(null);
+                    setTranslated(next);
+                  }}
+                />
               </div>
             )}
           </div>
@@ -178,8 +208,30 @@ const METHODS: [VerifyVia, string][] = [
   ["ask_sender", "Ask the sender to confirm by message"],
 ];
 
+type EditorProps = {
+  business: Business;
+  value: OwnerAnswer;
+  onChange: (next: OwnerAnswer) => void;
+  /** The fallback form: always open, and it also offers every way to verify a payment. */
+  full?: boolean;
+};
+
+/** Keeps the values of a rule behind a button, unless this is the fallback form. */
+function AdjustableRule({ open, onToggle, ...editor }: EditorProps & { open: boolean; onToggle: () => void }) {
+  if (editor.full) return <RuleEditor {...editor} />;
+  if (!hasDetails(editor.value)) return null;
+  return (
+    <div className="mt-4">
+      <SecondaryButton onClick={onToggle} aria-expanded={open}>
+        Adjust this rule
+      </SecondaryButton>
+      {open && <RuleEditor {...editor} />}
+    </div>
+  );
+}
+
 /** Edits the values of one rule. The question above the fields is written by code for the kind of rule. */
-function RuleEditor({ business, value, onChange }: { business: Business; value: OwnerAnswer; onChange: (next: OwnerAnswer) => void }) {
+function RuleEditor({ business, value, onChange, full = false }: EditorProps) {
   const id = useId();
   const number = (n: number | undefined) => (n === undefined || Number.isNaN(n) ? "" : n);
   const inputClass = "mt-2 block h-12 w-full rounded-md border-2 border-muted bg-white px-3 text-xl tabular-nums";
@@ -187,11 +239,13 @@ function RuleEditor({ business, value, onChange }: { business: Business; value: 
   return (
     <fieldset className="mt-5 border-t border-line pt-5">
       <legend className="sr-only">Values</legend>
-      <p className="max-w-2xl text-xl font-semibold">{ownerQuestion(value.kind, business.owner.name)}</p>
+      {(full || value.kind !== "payment_verification") && (
+        <p className="max-w-2xl text-xl font-semibold">{ownerQuestion(value.kind, business.owner.name)}</p>
+      )}
 
       {value.kind === "payment_verification" ? (
         <div className="mt-3">
-          {METHODS.map(([method, label]) => (
+          {full && METHODS.map(([method, label]) => (
             <label key={method} className="flex min-h-11 items-center gap-3 text-lg">
               <input
                 type="radio"
