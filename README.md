@@ -8,8 +8,8 @@ It is designed for SMBs, demonstrated with an HVAC company. Bob, his team, and h
 
 ## Demo
 
-- **Live app:** [DEMO_LINK_HERE](DEMO_LINK_HERE)
-- **Video:** [VIDEO_LINK_HERE](VIDEO_LINK_HERE)
+- **Live app:** [https://what-if-im-out.vercel.app](https://what-if-im-out.vercel.app)
+- **Video:** [https://youtu.be/MFzf8sbklKI](https://youtu.be/MFzf8sbklKI)
 
 No login is needed.
 
@@ -118,7 +118,7 @@ Recordings are real runs, saved by `npm run record` and not edited by hand. Each
 You need Node.js 22.12 or later. A Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) is needed only for live runs.
 
 ```bash
-git clone REPO_LINK_HERE
+git clone https://github.com/jordantandi/what-if-im-out.git
 cd what-if-im-out
 npm install
 ```
